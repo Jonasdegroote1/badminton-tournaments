@@ -51,7 +51,8 @@ const ScoreForm = ({ matchId, onSetAdded }) => {
       });
 
       if (!response.ok) {
-        throw new Error("Score kon niet opgeslagen worden");
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error || "Score kon niet opgeslagen worden");
       }
 
       const data = await response.json();
@@ -69,7 +70,7 @@ const ScoreForm = ({ matchId, onSetAdded }) => {
       ]);
     } catch (error) {
       console.error("Fout bij versturen:", error);
-      alert("Er ging iets mis bij het opslaan van de score.");
+      alert(error.message);
     }
   };
 

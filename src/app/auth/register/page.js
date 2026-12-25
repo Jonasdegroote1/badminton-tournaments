@@ -31,7 +31,7 @@ export default function RegisterPage() {
       router.push("/auth/login");
     } else {
       const data = await response.json();
-      alert("Fout: " + (data.message || "Onbekende fout"));
+      alert("Fout: " + (data.message || data.error || "Onbekende fout"));
     }
   };
 

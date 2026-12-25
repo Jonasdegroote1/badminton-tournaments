@@ -1,11 +1,16 @@
 // app/api/auth/register/route.js
 
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 
-const prisma = new PrismaClient();
-
 export async function POST(req) {
+  // Alleen de allereerste account mag zonder login; daarna enkel door een admin
+  if ((await prisma.user.count()) > 0) {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+  }
+
   const { email, password, firstName, lastName } = await req.json();
 
   if (!email || !password || !firstName || !lastName) {

@@ -1,11 +1,12 @@
-const { prisma } = require("@/lib/prisma");
-
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
-  console.log("API request received");
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
 
   try {
     const strengths = await prisma.strength.findMany();
-    console.log("Strengths fetched from database:", strengths);
 
     return new Response(JSON.stringify(strengths), {
       status: 200,
@@ -21,13 +22,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  console.log("API request received");
 
   const { name } = await request.json();
 
@@ -37,7 +34,6 @@ export async function POST(request) {
         name
       }
     });
-    console.log("Strength created in database:", strength);
 
     return new Response(JSON.stringify(strength), {
       status: 201,
@@ -53,13 +49,9 @@ export async function POST(request) {
 
 export async function PUT(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  console.log("API request received");
 
   const { id, name } = await request.json();
 
@@ -68,7 +60,6 @@ export async function PUT(request) {
       where: { id },
       data: { name }
     });
-    console.log("Strength updated in database:", strength);
 
     return new Response(JSON.stringify(strength), {
       status: 200,
@@ -84,13 +75,9 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  console.log("API request received");
 
   const { id } = await request.json();
 
@@ -98,7 +85,6 @@ export async function DELETE(request) {
     const strength = await prisma.strength.delete({
       where: { id }
     });
-    console.log("Strength deleted from database:", strength);
 
     return new Response(JSON.stringify(strength), {
       status: 200,

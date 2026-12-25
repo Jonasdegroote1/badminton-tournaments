@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import AddPlayerForm from "./AddPlayerForm";
 import PlayerRow from "./PlayerRow";
+import { fetcher } from "@/lib/fetcher";
 import useTournamentStore from "@/lib/tournamentStore";
 import AddPlayerToTournamentForm from "./AddPlayerToTournamentForm";
 import "../../styles/components/playersTable.css";
@@ -30,18 +31,13 @@ export default function PlayerTable() {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/players?tournamentId=${tournamentId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setPlayers(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError("Fout bij het laden van spelers.");
-        setLoading(false);
-      });
+    fetcher(`/api/players?tournamentId=${tournamentId}`)
+      .then(setPlayers)
+      .catch(() => setError("Fout bij het laden van spelers."))
+      .finally(() => setLoading(false));
   }, [tournamentId]);
 
+  if (!tournamentId) return <p>Selecteer eerst een toernooi.</p>;
   if (loading) return <p>Loading spelers...</p>;
   if (error) return <p>{error}</p>;
 
@@ -55,7 +51,9 @@ export default function PlayerTable() {
       {showAddPlayerForm && (
         <AddPlayerForm
           onClose={handleCloseForm}
-          onPlayerAdded={handlePlayerAdded}
+          onPlayerAdded={(player) =>
+            alert(`${player.firstName} ${player.lastName} is aangemaakt. Voeg de speler nu toe aan het toernooi.`)
+          }
         />
       )}
 
@@ -77,7 +75,12 @@ export default function PlayerTable() {
 
       <div className="player-grid">
         {players.map((player) => (
-          <PlayerRow key={player.id} player={player} tournamentId={tournamentId} />
+          <PlayerRow
+            key={player.id}
+            player={player}
+            tournamentId={tournamentId}
+            onRemoved={(id) => setPlayers((prev) => prev.filter((p) => p.id !== id))}
+          />
         ))}
       </div>
     </>

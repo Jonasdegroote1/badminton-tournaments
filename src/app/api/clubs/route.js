@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
-
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
-  console.log("API request received"); // Debug: Log als de API wordt aangeroepen
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
 
   try {
     const clubs = await prisma.club.findMany();
-    console.log("Clubs fetched from database:", clubs); // Debug: Log de opgehaalde clubs
 
     return new Response(JSON.stringify(clubs), {
       status: 200,
@@ -20,19 +21,15 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  const { name, city } = await request.json();
+  const { name } = await request.json();
 
   try {
     const club = await prisma.club.create({
-      data: { name, city },
+      data: { name },
     });
-    console.log("Club created in database:", club);
 
     return new Response(JSON.stringify(club), {
       status: 201,
@@ -48,20 +45,16 @@ export async function POST(request) {
 
 export async function PUT(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  const { id, name, city } = await request.json();
+  const { id, name } = await request.json();
 
   try {
     const club = await prisma.club.update({
       where: { id },
-      data: { name, city },
+      data: { name },
     });
-    console.log("Club updated in database:", club);
 
     return new Response(JSON.stringify(club), {
       status: 200,
@@ -77,17 +70,13 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
 
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   const { id } = await request.json();
 
   try {
     const club = await prisma.club.delete({ where: { id } });
-    console.log("Club deleted from database:", club);
 
     return new Response(JSON.stringify(club), {
       status: 200,

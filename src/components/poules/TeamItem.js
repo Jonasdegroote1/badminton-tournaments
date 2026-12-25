@@ -8,7 +8,7 @@ export default function TeamItem({ data, onRemove }) {
       {data.map((team) => (
         <li key={team.id} className="team-item">
           <span>
-            {team.player1.firstName} {team.player1.lastName} & {team.player2.firstName} {team.player2.lastName}
+            {team.player1.firstName} {team.player1.lastName} {team.player2 && `& ${team.player2.firstName} ${team.player2.lastName}`}
           </span>
           <button 
             onClick={() => onRemove(team.id)} 

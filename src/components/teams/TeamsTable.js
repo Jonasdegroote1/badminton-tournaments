@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { prisma } from "@/lib/prisma";
+import { fetcher } from "@/lib/fetcher";
 import AddTeamForm from "./AddTeamForm";
 import useTournamentStore from "@/lib/tournamentStore";
 import "../../styles/components/teamsTable.css";
@@ -12,27 +12,20 @@ export default function TeamsTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showAddTeamForm, setShowAddTeamForm] = useState(false);
-  const [addTeamSuccess, setAddTeamSuccess] = useState(false);  
+  const [addTeamSuccess, setAddTeamSuccess] = useState(false);
+  const [version, setVersion] = useState(0); // verhogen = lijst opnieuw ophalen
 
   const selectedTournament = useTournamentStore((state) => state.selectedTournament);
 
   useEffect(() => {
     if (!selectedTournament) return;
+    setError(null);
 
-    const url = `/api/team/available?tournamentId=${selectedTournament.id}`;
-    fetch(url)
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Teams fetched from API:", data);
-        setTeams(data);
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error("Fout bij ophalen teams:", error);
-        setError("Fout bij het laden van teams.");
-        setLoading(false);
-      });
-  }, [selectedTournament]);
+    fetcher(`/api/team/available?tournamentId=${selectedTournament.id}`)
+      .then(setTeams)
+      .catch(() => setError("Fout bij het laden van teams."))
+      .finally(() => setLoading(false));
+  }, [selectedTournament, version]);
 
   if (!selectedTournament) return <p>Selecteer eerst een toernooi.</p>;
   if (loading) return <p>Teams worden geladen...</p>;
@@ -47,21 +40,12 @@ export default function TeamsTable() {
     setAddTeamSuccess(false);
   };
 
+  const reload = () => setVersion((v) => v + 1);
+
   const handleTeamAdded = () => {
-    setAddTeamSuccess(true); 
+    setAddTeamSuccess(true);
     setShowAddTeamForm(false);
-    setLoading(true);
-    fetch(`/api/team/available?tournamentId=${selectedTournament.id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setTeams(data);
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error("Fout bij ophalen teams:", error);
-        setError("Fout bij het laden van teams.");
-        setLoading(false);
-      });
+    reload();
   };
 
   return (
@@ -94,7 +78,7 @@ export default function TeamsTable() {
 
       <ul className="teams-table-list">
         {teams.map((team) => (
-          <TeamRow key={team.id} team={team} />
+          <TeamRow key={team.id} team={team} onDeleted={reload} />
         ))}
       </ul>
     </>

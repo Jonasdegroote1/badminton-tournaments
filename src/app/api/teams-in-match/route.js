@@ -1,89 +1,41 @@
-import { prisma } from "@/lib/prisma"; // Zorg ervoor dat Prisma goed is geïmporteerd
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 
-export async function GET(request) {
+async function handle(label, action) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
-    const teamsInMatch = await prisma.teamsInMatch.findMany();
-    return new Response(JSON.stringify(teamsInMatch), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return await action();
   } catch (error) {
-    console.error("Error fetching teams in match:", error);
-    return new Response(JSON.stringify({ error: "Error fetching teams in match" }), {
-      status: 500,
-    });
+    console.error(`Error ${label} team in match:`, error);
+    return Response.json({ error: `Error ${label} team in match` }, { status: 500 });
   }
 }
 
-
-export async function POST(req, res) {
-  
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
-
-  try {
-    const { teamId, matchId } = req.body;
-    const teamInMatch = await prisma.teamsInMatch.create({
-      data: {
-        teamId,
-        matchId
-      }
-    });
-    return res.status(201).json(teamInMatch);
-  } catch (error) {
-    console.error("Error creating team in match:", error);
-    return res.status(500).json({ error: "Error creating team in match" });
-  }
+export async function GET() {
+  return handle("fetching", async () => Response.json(await prisma.teamsInMatch.findMany()));
 }
 
-export async function PUT(req, res) {
-  
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
-
-  try {
-    const { id } = req.params;
-    const { teamId, matchId } = req.body;
-    const teamInMatch = await prisma.teamsInMatch.update({
-      where: {
-        id: parseInt(id)
-      },
-      data: {
-        teamId,
-        matchId
-      }
-    });
-    return res.status(200).json(teamInMatch);
-  } catch (error) {
-    console.error("Error updating team in match:", error);
-    return res.status(500).json({ error: "Error updating team in match" });
-  }
+export async function POST(request) {
+  return handle("creating", async () => {
+    const { teamId, matchId } = await request.json();
+    const created = await prisma.teamsInMatch.create({ data: { teamId, matchId } });
+    return Response.json(created, { status: 201 });
+  });
 }
 
-export async function DELETE(req, res) {
-  
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+export async function PUT(request) {
+  return handle("updating", async () => {
+    const { id, teamId, matchId } = await request.json();
+    return Response.json(await prisma.teamsInMatch.update({ where: { id }, data: { teamId, matchId } }));
+  });
+}
 
-  try {
-    const { id } = req.params;
-    await prisma.teamsInMatch.delete({
-      where: {
-        id: parseInt(id)
-      }
-    });
-    return res.status(204).end();
-  } catch (error) {
-    console.error("Error deleting team in match:", error);
-    return res.status(500).json({ error: "Error deleting team in match" });
-  }
+export async function DELETE(request) {
+  return handle("deleting", async () => {
+    const { id } = await request.json();
+    await prisma.teamsInMatch.delete({ where: { id } });
+    return new Response(null, { status: 204 });
+  });
 }

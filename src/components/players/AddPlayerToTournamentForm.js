@@ -20,7 +20,6 @@ export default function AddPlayerToTournamentForm({ tournamentId, onClose, onPla
         return res.json();
       })
       .then((data) => {
-        console.log("📥 Beschikbare spelers opgehaald:", data);
         setAvailablePlayers(data);
         setError(null);
       })
@@ -34,7 +33,6 @@ export default function AddPlayerToTournamentForm({ tournamentId, onClose, onPla
     e.preventDefault();
 
     if (!selectedPlayerId) {
-      console.warn("⚠️ Geen speler geselecteerd");
       return;
     }
 
@@ -43,7 +41,6 @@ export default function AddPlayerToTournamentForm({ tournamentId, onClose, onPla
       tournamentId,
     };
 
-    console.log("➡️ Verstuurde data naar /api/player-tournament:", payload);
 
     setLoading(true);
     setError(null);
@@ -57,7 +54,6 @@ export default function AddPlayerToTournamentForm({ tournamentId, onClose, onPla
 
       if (res.ok) {
         const added = await res.json();
-        console.log("✅ Response van server:", added);
         const addedPlayer = availablePlayers.find((p) => p.id === added.playerId);
         onPlayerAdded(addedPlayer);
         onClose();

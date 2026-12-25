@@ -1,16 +1,14 @@
 // app/api/courts/route.js
-
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
-
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
-  console.log("API request received");
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
 
   // Iedereen kan courts ophalen
   try {
     const courts = await prisma.court.findMany();
-    console.log("Courts fetched from database:", courts);
 
     return new Response(JSON.stringify(courts), {
       status: 200,
@@ -25,20 +23,15 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  // Alleen admins mogen nieuwe courts aanmaken
-  const session = await getServerSession({ req: request, ...authOptions });
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
-
-  const { name, city } = await request.json();
+  const { name } = await request.json();
 
   try {
     const court = await prisma.court.create({
-      data: { name, city },
+      data: { name },
     });
-    console.log("Court created in database:", court);
 
     return new Response(JSON.stringify(court), {
       status: 201,
@@ -53,12 +46,8 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
-  // Alleen admins mogen courts updaten
-  const session = await getServerSession({ req: request, ...authOptions });
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   
   try {
@@ -67,7 +56,6 @@ export async function PUT(request) {
       where: { id },
       data: { name },
     });
-    console.log("Court updated in database:", court);
 
     return new Response(JSON.stringify(court), {
       status: 200,
@@ -82,12 +70,8 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
-  // Alleen admins mogen courts verwijderen
-  const session = await getServerSession({ req: request, ...authOptions });
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   const { id } = await request.json();
 
@@ -95,7 +79,6 @@ export async function DELETE(request) {
     const court = await prisma.court.delete({
       where: { id },
     });
-    console.log("Court deleted from database:", court);
 
     return new Response(JSON.stringify(court), {
       status: 200,

@@ -19,13 +19,24 @@ const PouleSection = ({ poule }) => {
   };
 
   const handleGenerateMatches = async () => {
+    if (
+      matches.length > 0 &&
+      !window.confirm("Opnieuw genereren wist alle wedstrijden én scores van deze poule. Doorgaan?")
+    ) {
+      return;
+    }
+
     try {
       const res = await fetch("/api/generate-matches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pouleId: poule.id }),
       });
-      if (!res.ok) throw new Error("Failed to generate matches");
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        alert(body?.message || body?.error || "Wedstrijden genereren mislukt.");
+        return;
+      }
       await fetchMatches();
     } catch (err) {
       console.error("Error generating matches:", err);

@@ -1,6 +1,6 @@
 import "../../styles/components/teamRow.css";
 
-export default function TeamRow({ team }) {
+export default function TeamRow({ team, onDeleted }) {
 
   const onDeleteTeam = () => {
     if (confirm(`Weet je zeker dat je team van ${team.player1.firstName} & ${team.player2 ? team.player2.firstName : ""} wilt verwijderen?`)) {
@@ -8,13 +8,16 @@ export default function TeamRow({ team }) {
       fetch(`/api/team?teamId=${team.id}`, {
         method: 'DELETE',
       })
-        .then((res) => {
-          if (!res.ok) throw new Error("Verwijderen mislukt");
-          alert("Team succesvol verwijderd");
+        .then(async (res) => {
+          if (!res.ok) {
+            const body = await res.json().catch(() => null);
+            throw new Error(body?.error || "Fout bij het verwijderen van het team.");
+          }
+          onDeleted();
         })
         .catch((err) => {
           console.error("Fout bij verwijderen team:", err);
-          alert("Fout bij het verwijderen van het team.");
+          alert(err.message);
         });
     }
   };
@@ -37,7 +40,7 @@ export default function TeamRow({ team }) {
       </div>
 
       <div className="team-row_actions">
-        <button className="btn">Wijzigen</button>
+        <button className="btn" disabled title="Nog niet beschikbaar">Wijzigen</button>
         <button className="btn btn-danger" onClick={onDeleteTeam}>Verwijderen</button>
       </div>
     </div>

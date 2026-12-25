@@ -1,11 +1,11 @@
-import { PrismaClient } from '@prisma/client/edge'
+import { PrismaClient } from '@prisma/client'
 
 // Voorkom meerdere Prisma instanties tijdens development (door hot reloads)
 const globalForPrisma = globalThis
 
 const prisma = globalForPrisma.prisma ??
   new PrismaClient({
-    log: [], // Log alle activiteiten
+    log: [],
   })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma

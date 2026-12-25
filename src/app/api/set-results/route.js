@@ -1,11 +1,13 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
-const { prisma } = require("@/lib/prisma");
 
 // GET: Haalt sets op van een match
 export async function GET(req) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const { searchParams } = new URL(req.url);
   const matchId = searchParams.get("matchId");
 
@@ -23,11 +25,8 @@ export async function GET(req) {
 
 // POST: Maakt sets aan
 export async function POST(req) {
-  const session = await getServerSession(authOptions);
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
     const sets = await req.json();
@@ -36,18 +35,30 @@ export async function POST(req) {
       return new Response(JSON.stringify({ error: "Invalid number of sets. Must be 2 or 3 sets." }), { status: 400 });
     }
 
+    const matchId = sets[0]?.matchId;
     const invalid = sets.some(
-      (s) =>
-        s.matchId == null ||
-        s.setNumber == null ||
+      (s, i) =>
+        !Number.isInteger(s.matchId) ||
+        s.matchId !== matchId ||
+        s.setNumber !== i + 1 ||
+        !Number.isInteger(s.team1Score) ||
+        !Number.isInteger(s.team2Score) ||
         s.team1Score < 0 ||
         s.team2Score < 0 ||
-        s.setNumber < 1 ||
-        s.setNumber > 3
+        s.team1Score === s.team2Score
     );
 
     if (invalid) {
-      return new Response(JSON.stringify({ error: "Invalid set data" }), { status: 400 });
+      return new Response(JSON.stringify({ error: "Ongeldige score: een set kan niet gelijk eindigen." }), { status: 400 });
+    }
+
+    const team1Sets = sets.filter((s) => s.team1Score > s.team2Score).length;
+    if (team1Sets * 2 === sets.length) {
+      return new Response(JSON.stringify({ error: "Bij 1-1 in sets moet er een derde set zijn." }), { status: 400 });
+    }
+
+    if (await prisma.setResult.count({ where: { matchId } })) {
+      return new Response(JSON.stringify({ error: "Deze wedstrijd heeft al scores." }), { status: 409 });
     }
 
     await prisma.setResult.createMany({
@@ -57,11 +68,10 @@ export async function POST(req) {
         team1Score,
         team2Score,
       })),
-      skipDuplicates: true,
     });
 
     const inserted = await prisma.setResult.findMany({
-      where: { matchId: sets[0].matchId },
+      where: { matchId },
       orderBy: { setNumber: "asc" },
     });
 
@@ -79,11 +89,8 @@ export async function POST(req) {
 
 // PUT: Update een bestaand setresultaat
 export async function PUT(req) {
-  const session = await getServerSession(authOptions);
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
     const { id, matchId, setNumber, team1Score, team2Score } = await req.json();
@@ -112,14 +119,8 @@ export async function PUT(req) {
 
 // DELETE: Verwijdert een setresultaat
 export async function DELETE(req) {
-  const session = await getServerSession(authOptions);
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), {
-      status: 403,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
     const { id } = await req.json();

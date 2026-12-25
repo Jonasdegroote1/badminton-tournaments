@@ -4,10 +4,9 @@ import PouleSelector from "@/app/components/results/PouleSelector";
 import StandingsTable from "@/app/components/results/StandingsTable";
 import { useState } from "react";
 import useSWR from "swr";
+import { fetcher } from "@/lib/fetcher";
 import LoadingShuttlecock from "@/components/LoadingShuttlecock";  // Zorg ervoor dat je deze component hebt.
 import "@/styles/components/ResultViewer.css";
-
-const fetcher = (url) => fetch(url).then((res) => res.json());
 
 export default function ResultsViewer({ tournament }) {
   const [selectedPouleId, setSelectedPouleId] = useState(null);
@@ -31,7 +30,6 @@ export default function ResultsViewer({ tournament }) {
   }
 
   if (!poules || poules.length === 0) return <p>Geen poules gevonden.</p>;
-  console.log("Gelaadde poules:", poules);
 
   const selectedPoule = poules.find((p) => p.id === selectedPouleId);
 

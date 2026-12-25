@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
-
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const tournamentId = searchParams.get("tournamentId");
 

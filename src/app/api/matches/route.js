@@ -1,8 +1,15 @@
-const { prisma } = require("@/lib/prisma");
-
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function GET(req) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const { searchParams } = new URL(req.url);
   const pouleId = searchParams.get("pouleId");
+
+  if (!parseInt(pouleId)) {
+    return new Response(JSON.stringify({ error: "pouleId is verplicht" }), { status: 400 });
+  }
 
   try {
     const matches = await prisma.match.findMany({
@@ -11,6 +18,7 @@ export async function GET(req) {
       },
       include: {
         teams: {
+          orderBy: { id: "asc" },
           include: {
             team: {
               include:{
@@ -33,21 +41,24 @@ export async function GET(req) {
 
 export async function POST(request) {
 
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
-    const { courtId, poolId, team1Id, team2Id, status } = await request.json();
+    const { courtId, pouleId, team1Id, team2Id, status } = await request.json();
+
+    const poule = await prisma.poule.findUnique({ where: { id: pouleId } });
+    if (!poule) {
+      return new Response(JSON.stringify({ error: "Poule niet gevonden" }), { status: 404 });
+    }
 
     // Maak de Match aan in de database
     const match = await prisma.match.create({
       data: {
         courtId,
-        poolId,
-        status: status || "scheduled", // Standaard status instellen
+        pouleId,
+        tournamentId: poule.tournamentId,
+        status: status || "Scheduled", // Standaard status instellen
         teams: {
           create: [
             { team: { connect: { id: team1Id } } },
@@ -58,7 +69,6 @@ export async function POST(request) {
       include: { teams: true }, // Zorg dat de teams worden teruggegeven
     });
 
-    console.log("Match created:", match);
 
     return new Response(JSON.stringify(match), {
       status: 201,
@@ -75,11 +85,8 @@ export async function POST(request) {
 
 export async function PUT(request) {
 
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
     const { id, status } = await request.json();
@@ -90,7 +97,6 @@ export async function PUT(request) {
       data: { status },
     });
 
-    console.log("Match updated:", match);
 
     return new Response(JSON.stringify(match), {
       status: 200,
@@ -107,11 +113,8 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
 
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
     
   try {
     const { id } = await request.json();
@@ -119,7 +122,6 @@ export async function DELETE(request) {
     // Verwijder de match uit de database
     const match = await prisma.match.delete({ where: { id } });
 
-    console.log("Match deleted:", match);
 
     return new Response(JSON.stringify(match), {
       status: 200,

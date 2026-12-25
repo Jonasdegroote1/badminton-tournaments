@@ -5,7 +5,7 @@ import TeamItem from "./TeamItem";
 import TeamSelectionModal from "./TeamSelectionModal"; 
 import "../../styles/components/pouleCard.css";
 
-export default function PouleCard({ data, onDelete, onRemoveTeam, handleAddTeamToPoule, onEdit }) {
+export default function PouleCard({ data, onDelete, onRemoveTeam, handleAddTeamToPoule }) {
   const [isModalOpen, setIsModalOpen] = useState(false); 
 
   const handleDelete = () => {
@@ -32,7 +32,7 @@ export default function PouleCard({ data, onDelete, onRemoveTeam, handleAddTeamT
           <span className="poule-strength">{data.strength?.name || "Onbekend"}</span>
         </div>
         <div className="poule-item-actions">
-          <button className="btn btn-small btn-primary" onClick={() => onEdit(data.id)}>Bewerken</button>
+          <button className="btn btn-small btn-primary" disabled title="Nog niet beschikbaar">Bewerken</button>
           <button className="btn btn-small btn-danger" onClick={handleDelete}>Verwijderen</button>
         </div>
       </div>

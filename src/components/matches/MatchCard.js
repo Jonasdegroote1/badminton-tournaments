@@ -8,7 +8,10 @@ const MatchCard = ({ match, index }) => {
 
   const formatTeam = (team) => {
     const { player1, player2 } = team;
-    return `${player1.firstName} ${player1.lastName} & ${player2.firstName} ${player2.lastName}`;
+    return [player1, player2]
+      .filter(Boolean)
+      .map((p) => `${p.firstName} ${p.lastName}`)
+      .join(" & ");
   };
 
   const handleDeleteSet = async (setId) => {

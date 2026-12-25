@@ -33,6 +33,9 @@ export function calculateStandings(poules) {
       const team1Id = team1.id;
       const team2Id = team2.id;
 
+      // Team kan intussen uit de poule gehaald zijn
+      if (!standings[team1Id] || !standings[team2Id]) return;
+
       let team1SetsWon = 0;
       let team2SetsWon = 0;
       let team1TotalPoints = 0;

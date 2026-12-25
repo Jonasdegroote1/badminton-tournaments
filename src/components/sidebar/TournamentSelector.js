@@ -1,26 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import useSWR from "swr";
+import { fetcher } from "@/lib/fetcher";
 import useTournamentStore from "@/lib/tournamentStore"; // Zustand-store
 import "../../styles/components/tournamentSelector.css";
 
 export default function TournamentSelector() {
-  const [tournaments, setTournaments] = useState([]);
+  const { data: tournaments = [], error } = useSWR("/api/tournaments", fetcher);
   const { selectedTournament, setSelectedTournament } = useTournamentStore();
 
+  // Automatisch het eerstvolgende toernooi selecteren (of anders het laatste)
   useEffect(() => {
-    fetch("/api/tournaments") // Haal toernooien op uit de database
-      .then((res) => res.json())
-      .then((data) => {
-        setTournaments(data);
-
-        // Automatisch het eerstvolgende toernooi selecteren
-        if (data.length > 0 && !selectedTournament) {
-          const sortedTournaments = [...data].sort((a, b) => new Date(a.date) - new Date(b.date)); // Sorteer op datum
-          setSelectedTournament(sortedTournaments[0]); // Stel eerstvolgende in als standaard
-        }
-      });
-  }, []);
+    if (selectedTournament || tournaments.length === 0) return;
+    const sorted = [...tournaments].sort((a, b) => a.date.localeCompare(b.date));
+    const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, lokale tijd
+    setSelectedTournament(sorted.find((t) => t.date >= today) || sorted[sorted.length - 1]);
+  }, [tournaments, selectedTournament, setSelectedTournament]);
 
   // Functie om de maand en dag te extraheren
   const formatDate = (date) => {
@@ -46,6 +42,7 @@ export default function TournamentSelector() {
           </option>
         ))}
       </select>
+      {error && <p role="alert">Toernooien konden niet geladen worden.</p>}
     </div>
   );
 }

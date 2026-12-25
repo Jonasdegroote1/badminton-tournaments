@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { calculateStandings } from "@/lib/calculateStandings";
 import "@/styles/components/standingsTable.css";
 
@@ -20,14 +21,14 @@ export default function StandingsTable({ standings }) {
 
       {/* Gegevens */}
       {results.map((team, index) => (
-        <>
-          <div key={`team-${team.teamId}`}>{team.teamName}</div>
+        <Fragment key={team.teamId}>
+          <div>{team.teamName}</div>
           <div>{team.won}</div>
           <div>{team.lost}</div>
           <div>{team.setsWon}</div>
           <div>{team.setsLost}</div>
           <div>{team.points}</div>
-        </>
+        </Fragment>
       ))}
     </div>
   );

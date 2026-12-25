@@ -4,11 +4,10 @@ import PouleSelector from "@/app/components/results/PouleSelector";
 import StandingsTable from "@/app/components/results/StandingsTable";
 import { useState } from "react";
 import useSWR from "swr";
+import { fetcher } from "@/lib/fetcher";
 import LoadingShuttlecock from "@/components/LoadingShuttlecock";
 import useTournamentStore from "@/lib/tournamentStore";
 import "@/styles/components/ResultViewer.css";
-
-const fetcher = (url) => fetch(url).then((res) => res.json());
 
 export default function ResultsPage() {
   const { selectedTournament: tournament } = useTournamentStore(); // ⬅️ gebruik Zustand

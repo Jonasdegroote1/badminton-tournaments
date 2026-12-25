@@ -22,7 +22,6 @@ export default function CourtUpdateForm() {
       return;
     }
 
-    console.log("Form Data:", { id: parsedId, name });  // Log de parsed id
 
     const response = await fetch("/api/courts", {
       method: "PUT",

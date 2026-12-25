@@ -2,6 +2,7 @@
 
 import "../../styles/components/otherTournaments.css";
 import { useState } from "react";
+import { mutate } from "swr";
 
 export default function OtherTournaments({ tournaments }) {
   const [showModal, setShowModal] = useState(false);
@@ -14,10 +15,6 @@ export default function OtherTournaments({ tournaments }) {
 
     const newTournament = { name, date, session };  // Voeg session toe aan de request body
 
-    // Log the new tournament data to the console to check
-    console.log("Form Data to be sent:", newTournament);
-
-    // Simuleer een API-call naar de database
     const response = await fetch("/api/tournaments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -25,6 +22,7 @@ export default function OtherTournaments({ tournaments }) {
     });
 
     if (response.ok) {
+      mutate("/api/tournaments"); // ververs de keuzelijst
       alert("Tournament added successfully!");
       setShowModal(false);
       setName("");

@@ -1,43 +1,39 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { fetcher } from "@/lib/fetcher";
 import Modal from "../modal"; // Zorg ervoor dat je de juiste pad hebt voor je Modal component
 import "../../styles/components/addTeamForm.css";
 
-export default function AddTeamForm({ tournamentId, onClose }) {
+export default function AddTeamForm({ tournamentId, onClose, onTeamAdded }) {
   const [players, setPlayers] = useState([]);
   const [strengths, setStrengths] = useState([]);
-  const [player1, setPlayer1] = useState(null);
-  const [player2, setPlayer2] = useState(null);
-  const [strengthId, setStrengthId] = useState(null);
+  const [player1, setPlayer1] = useState("");
+  const [player2, setPlayer2] = useState("");
+  const [strengthId, setStrengthId] = useState("");
   const [error, setError] = useState('');
-  const [usedPlayerIds, setUsedPlayerIds] = useState([]); // Gebruikte speler-ID's bijhouden
 
   // Haal spelers op
   useEffect(() => {
-    fetch('/api/players?tournamentId=' + tournamentId)  // Het toernooi-ID meegeven aan de API-aanroep
-      .then((res) => res.json())
-      .then((data) => {
-        setPlayers(data);
-
-        // Haal een lijst van gebruikte speler-ID's op, **alleen in dit specifieke toernooi**
-        const usedIds = data.filter(player => player.teamId === tournamentId).map(player => player.id);
-        setUsedPlayerIds(usedIds);
-      })
-      .catch((error) => console.error("Fout bij ophalen spelers:", error));
+    fetcher('/api/players?tournamentId=' + tournamentId)
+      .then(setPlayers)
+      .catch(() => setError('Fout bij ophalen spelers'));
   }, [tournamentId]);
 
   // Haal sterktes op
   useEffect(() => {
-    fetch('/api/strength')
-      .then((res) => res.json())
-      .then((data) => setStrengths(data))
+    fetcher('/api/strength')
+      .then(setStrengths)
       .catch((error) => console.error("Fout bij ophalen sterktes:", error));
   }, []);
 
   const handleAddTeam = () => {
     if (!player1 || !player2 || !strengthId) {
       setError('Alle velden moeten ingevuld zijn');
+      return;
+    }
+    if (player1 === player2) {
+      setError('Kies twee verschillende spelers');
       return;
     }
 
@@ -48,8 +44,6 @@ export default function AddTeamForm({ tournamentId, onClose }) {
       strengthId: Number(strengthId),
       tournamentId: Number(tournamentId),
     };
-
-    console.log('Verzonden data:', teamData);
 
     fetch('/api/team', {
       method: 'POST',
@@ -64,18 +58,12 @@ export default function AddTeamForm({ tournamentId, onClose }) {
         }
         return res.json();
       })
-      .then((data) => {
-        alert('Team succesvol toegevoegd');
-        onClose();
-      })
+      .then(() => onTeamAdded())
       .catch((err) => {
         console.error("Fout bij toevoegen team:", err);
         alert('Fout bij het toevoegen van het team');
       });
   };
-
-  // Filter spelers die **niet** al aan een team gekoppeld zijn in dit toernooi
-  const availablePlayers = players.filter(player => !usedPlayerIds.includes(player.id));
 
   return (
     <Modal onClose={onClose}>
@@ -87,8 +75,8 @@ export default function AddTeamForm({ tournamentId, onClose }) {
         <div>
           <label>Speler 1:</label>
           <select value={player1} onChange={(e) => setPlayer1(e.target.value)}>
-            <option value={null}>Kies Speler 1</option>
-            {availablePlayers.map((player) => (
+            <option value="">Kies Speler 1</option>
+            {players.map((player) => (
               <option key={player.id} value={player.id}>
                 {player.firstName} {player.lastName}
               </option>
@@ -99,8 +87,8 @@ export default function AddTeamForm({ tournamentId, onClose }) {
         <div>
           <label>Speler 2:</label>
           <select value={player2} onChange={(e) => setPlayer2(e.target.value)}>
-            <option value={null}>Kies Speler 2</option>
-            {availablePlayers.map((player) => (
+            <option value="">Kies Speler 2</option>
+            {players.map((player) => (
               <option key={player.id} value={player.id}>
                 {player.firstName} {player.lastName}
               </option>
@@ -111,7 +99,7 @@ export default function AddTeamForm({ tournamentId, onClose }) {
         <div>
           <label>Sterkte:</label>
           <select value={strengthId} onChange={(e) => setStrengthId(e.target.value)}>
-            <option value={null}>Kies Sterkte</option>
+            <option value="">Kies Sterkte</option>
             {strengths.map((strength) => (
               <option key={strength.id} value={strength.id}>
                 {strength.name}

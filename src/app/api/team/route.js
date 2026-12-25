@@ -1,11 +1,9 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
-
-const { prisma } = require("@/lib/prisma");
-
-// /pages/api/teams.js
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
-  console.log("API request received");
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
 
   const { searchParams } = new URL(request.url);
   const strengthId = searchParams.get('strengthId');
@@ -26,7 +24,6 @@ export async function GET(request) {
       }
     });
 
-    console.log("Teams fetched from database:", teams);
 
     return new Response(JSON.stringify(teams), {
       status: 200,
@@ -41,14 +38,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const session = await getServerSession({ req: request, ...authOptions });
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  // Controleer of de gebruiker een admin is
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
-
-  console.log("API request received");
 
   try {
     // Parse de request body
@@ -58,6 +50,13 @@ export async function POST(request) {
     if (!tournamentId) {
       return new Response(
         JSON.stringify({ error: "Tournament ID is required" }),
+        { status: 400 }
+      );
+    }
+
+    if (!player1Id || !strengthId || player1Id === player2Id) {
+      return new Response(
+        JSON.stringify({ error: "Kies twee verschillende spelers en een sterkte" }),
         { status: 400 }
       );
     }
@@ -73,7 +72,6 @@ export async function POST(request) {
       },
     });
 
-    console.log("Team created in database:", team);
 
     return new Response(JSON.stringify(team), {
       status: 201,
@@ -82,7 +80,7 @@ export async function POST(request) {
   } catch (error) {
     console.error("Error creating team:", error);
     return new Response(
-      JSON.stringify({ error: "Error creating team", details: error.message }),
+      JSON.stringify({ error: "Error creating team" }),
       { status: 500 }
     );
   }
@@ -90,13 +88,9 @@ export async function POST(request) {
 
 export async function PUT(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  console.log("API request received");
 
   const { id, player1Id, player2Id, strengthId, poolId } = await request.json();
 
@@ -107,10 +101,9 @@ export async function PUT(request) {
         player1Id,
         player2Id,
         strengthId,
-        poolId
+        pouleId: poolId
       }
     });
-    console.log("Team updated in database:", team);
 
     return new Response(JSON.stringify(team), {
       status: 200,
@@ -133,16 +126,8 @@ export async function DELETE(request) {
     return new Response(JSON.stringify({ error: "teamId is vereist en moet een geldig nummer zijn" }), { status: 400 });
   }
 
-  // Verkrijg sessie en controleer rol
-  const session = await getServerSession({ req: request, ...authOptions });
-
-  if (!session) {
-    return new Response(JSON.stringify({ error: "Geen geldige sessie" }), { status: 401 });
-  }
-
-  if (session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
     // Zoek het team in de database
@@ -152,6 +137,13 @@ export async function DELETE(request) {
 
     if (!team) {
       return new Response(JSON.stringify({ error: "Team niet gevonden" }), { status: 404 });
+    }
+
+    if (await prisma.teamsInMatch.count({ where: { teamId: team.id } })) {
+      return new Response(
+        JSON.stringify({ error: "Dit team heeft al wedstrijden. Genereer of verwijder die eerst." }),
+        { status: 409 }
+      );
     }
 
     // Verwijder het team uit de database

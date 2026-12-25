@@ -1,7 +1,5 @@
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
-
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function PUT(req) {
   // const session = await getServerSession({ req: request, ...authOptions });
   

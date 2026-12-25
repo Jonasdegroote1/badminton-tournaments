@@ -1,10 +1,12 @@
-const { prisma } = require("@/lib/prisma");
-
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
-  try {
-    const standings = await prisma.standings.findMany();
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-    console.log('Standings in API:', standings);
+  try {
+    const standings = await prisma.standing.findMany();
+
 
     return new Response(JSON.stringify(standings), {
       status: 200,
@@ -20,19 +22,17 @@ export async function GET(request) {
 
 export async function POST(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
-    const { poolId, teamId, matchesPlayed, wins, losses, points, setsWon, setsLost } = await request.json();
+    const { pouleId, teamId, tournamentId, matchesPlayed, wins, losses, points, setsWon, setsLost } = await request.json();
 
-    const standing = await prisma.standings.create({
+    const standing = await prisma.standing.create({
       data: {
-        poolId,
+        pouleId,
         teamId,
+        tournamentId,
         matchesPlayed: matchesPlayed || 0, // Standaardwaarde 0 als niet meegegeven
         wins: wins || 0,
         losses: losses || 0,
@@ -42,7 +42,6 @@ export async function POST(request) {
       },
     });
 
-    console.log("Standing created in database:", standing);
 
     return new Response(JSON.stringify(standing), {
       status: 201,
@@ -58,20 +57,18 @@ export async function POST(request) {
 
 export async function PUT(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
-    const { id, poolId, teamId, matchesPlayed, wins, losses, points, setsWon, setsLost } = await request.json();
+    const { id, pouleId, teamId, tournamentId, matchesPlayed, wins, losses, points, setsWon, setsLost } = await request.json();
 
-    const standing = await prisma.standings.update({
+    const standing = await prisma.standing.update({
       where: { id },
       data: {
-        poolId,
+        pouleId,
         teamId,
+        tournamentId,
         matchesPlayed: matchesPlayed || 0, // Standaardwaarde 0 als niet meegegeven
         wins: wins || 0,
         losses: losses || 0,
@@ -81,7 +78,6 @@ export async function PUT(request) {
       },
     });
 
-    console.log("Standing updated in database:", standing);
 
     return new Response(JSON.stringify(standing), {
       status: 200,
@@ -97,20 +93,16 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   try {
     const { id } = await request.json();
 
-    const standing = await prisma.standings.delete({
+    const standing = await prisma.standing.delete({
       where: { id },
     });
 
-    console.log("Standing deleted from database:", standing);
 
     return new Response(JSON.stringify(standing), {
       status: 200,

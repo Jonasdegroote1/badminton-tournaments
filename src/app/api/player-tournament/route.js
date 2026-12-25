@@ -1,16 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
-
+import { requireAdmin } from "@/lib/auth";
 export async function POST(request) {
   try {
-    const session = await getServerSession({ req: request, ...authOptions });
-
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
     const { playerId, tournamentId } = await request.json();
+
+    if (await prisma.playerTournament.findFirst({ where: { playerId, tournamentId } })) {
+      return new Response(JSON.stringify({ error: "Speler zit al in dit toernooi." }), { status: 409 });
+    }
 
     const playerTournament = await prisma.playerTournament.create({
       data: {
@@ -31,11 +30,8 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
-    const session = await getServerSession({ req: request, ...authOptions });
-
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
     const { searchParams } = new URL(request.url);
     const playerId = parseInt(searchParams.get("playerId"));
@@ -45,6 +41,16 @@ export async function DELETE(request) {
       return new Response(JSON.stringify({ error: "playerId en tournamentId zijn verplicht." }), {
         status: 400,
       });
+    }
+
+    const teams = await prisma.team.count({
+      where: { tournamentId, OR: [{ player1Id: playerId }, { player2Id: playerId }] },
+    });
+    if (teams > 0) {
+      return new Response(
+        JSON.stringify({ error: "Deze speler zit nog in een team. Verwijder eerst het team." }),
+        { status: 409 }
+      );
     }
 
     await prisma.playerTournament.deleteMany({

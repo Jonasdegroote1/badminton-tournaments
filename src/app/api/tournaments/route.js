@@ -1,9 +1,6 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { prisma } from "@/lib/prisma"; // Ensure your prisma instance is imported correctly
-
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
-  console.log("API request received");
 
   // Iedereen kan tournaments ophalen
   try {
@@ -22,12 +19,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  // Get session from Next.js request
-  const session = await getServerSession({ req: request, ...authOptions });
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   const { name, date, session: tournamentSession } = await request.json(); // Fix variable name for the tournament session
 
@@ -36,7 +29,6 @@ export async function POST(request) {
     const tournament = await prisma.tournament.create({
       data: { name, date, session: tournamentSession },
     });
-    console.log("Tournament created in database:", tournament);
 
     return new Response(JSON.stringify(tournament), {
       status: 201,

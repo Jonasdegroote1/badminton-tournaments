@@ -19,7 +19,6 @@ export default function TeamSelectionModal({ isOpen, onClose, pouleId, strengthI
     fetch(`/api/team?strengthId=${strengthId}&tournamentId=${tournamentId}`)
       .then((res) => res.json())
       .then((data) => {
-        console.log('Fetched Teams:', data);
         setTeams(data);
         setLoading(false); // Zet de loading state uit zodra de data is geladen
       })
@@ -31,32 +30,23 @@ export default function TeamSelectionModal({ isOpen, onClose, pouleId, strengthI
 
   const handleTeamSelect = (event) => {
     const selectedId = parseInt(event.target.value, 10);
-    console.log('Selected Team ID:', selectedId);
-    console.log('poufffle:', pouleId);
 
     const team = teams.find((team) => team.id === selectedId);
-    console.log('Selected Team:', team);
 
     setSelectedTeam(team); // Stel het geselecteerde team in
   };
 
   const handleAdd = () => {
-    console.log("handleAdd aangeroepen");
 
     if (!selectedTeam) {
-      console.log("❌ Geen team geselecteerd.");
     } else {
-      console.log("✅ Geselecteerd team ID:", selectedTeam.id);
     }
 
     if (!pouleId) {
-      console.log("❌ Geen poule geselecteerd.", pouleId);
     } else {
-      console.log("✅ Geselecteerde poule ID:", pouleId);
     }
 
     if (selectedTeam && pouleId) {
-      console.log("🚀 Team wordt toegevoegd...");
       onAddTeam(selectedTeam.id, pouleId); // Voeg team toe aan de poule
       onClose(); // Sluit de modal
     }

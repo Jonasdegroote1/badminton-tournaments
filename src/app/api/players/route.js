@@ -1,8 +1,9 @@
-import { prisma } from "@/lib/prisma"; 
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
-
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 export async function GET(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const tournamentId = parseInt(searchParams.get("tournamentId"));
 
@@ -30,7 +31,6 @@ export async function GET(request) {
       },
     });
 
-    console.log(`Players for tournament ${tournamentId}:`, players);
 
     return new Response(JSON.stringify(players), {
       status: 200,
@@ -46,11 +46,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const session = await getServerSession({ req: request, ...authOptions });
-
-  if (!session || session.user.roleId !== 1) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   const { firstName, lastName, clubId, mail, phone } = await request.json();
 
@@ -65,7 +62,6 @@ export async function POST(request) {
 
     const player = await prisma.player.create({ data });
 
-    console.log('Player created in database:', player);
 
     return new Response(JSON.stringify(player), {
       status: 201,
@@ -82,11 +78,8 @@ export async function POST(request) {
 
 export async function PUT(request) {
 
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
   
   const { id, firstName, lastName, clubId } = await request.json();
 
@@ -96,7 +89,6 @@ export async function PUT(request) {
       data: { firstName, lastName, clubId },
     });
 
-    console.log('Player updated in database:', player);
 
     return new Response(JSON.stringify(player), {
       status: 200,
@@ -112,11 +104,8 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
 
-  const session = await getServerSession({ req: request, ...authOptions });
-  
-    if (!session || session.user.roleId !== 1) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
-    }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
   const { id } = await request.json();
 
@@ -125,7 +114,6 @@ export async function DELETE(request) {
       where: { id },
     });
 
-    console.log('Player deleted from database:', player);
 
     return new Response(JSON.stringify(player), {
       status: 200,
