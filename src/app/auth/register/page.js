@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import "@/styles/components/login.css";
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ email: "", password: "", firstName: "", lastName: "" });
@@ -36,15 +37,17 @@ export default function RegisterPage() {
   };
 
   return (
-    <div>
-      <h2>Registreren</h2>
-      <form onSubmit={handleRegister}>
-        <input type="text" name="firstName" onChange={handleChange} placeholder="Voornaam" required />
-        <input type="text" name="lastName" onChange={handleChange} placeholder="Achternaam" required />
-        <input type="email" name="email" onChange={handleChange} placeholder="Email" required />
-        <input type="password" name="password" onChange={handleChange} placeholder="Wachtwoord" required />
-        <button type="submit" disabled={loading}>{loading ? "Registreren..." : "Registreren"}</button>
-      </form>
+    <div className="login-container">
+      <div className="login-box">
+        <h2>Registreren</h2>
+        <form onSubmit={handleRegister}>
+          <input type="text" name="firstName" onChange={handleChange} placeholder="Voornaam" required />
+          <input type="text" name="lastName" onChange={handleChange} placeholder="Achternaam" required />
+          <input type="email" name="email" onChange={handleChange} placeholder="Email" required />
+          <input type="password" name="password" onChange={handleChange} placeholder="Wachtwoord" required />
+          <button type="submit" disabled={loading}>{loading ? "Registreren..." : "Registreren"}</button>
+        </form>
+      </div>
     </div>
   );
 }
