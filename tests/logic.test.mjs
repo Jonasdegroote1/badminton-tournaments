@@ -5,7 +5,7 @@ import { roundRobin } from "../src/lib/roundRobin.js";
 import { calculateStandings } from "../src/lib/calculateStandings.js";
 import { buildBracket, rounds, seedOrder, syncPlan } from "../src/lib/bracket.js";
 import { distribute } from "../src/lib/distribute.js";
-import { playOrder, nextAssignments } from "../src/lib/order.js";
+import { playRounds, nextAssignments } from "../src/lib/order.js";
 
 const sets = (...list) => list.map(([team1Score, team2Score]) => ({ team1Score, team2Score }));
 
@@ -78,7 +78,7 @@ test("automatisch verdelen: categorieën nooit gemengd, kleine groepen samen", (
   }
 });
 
-test("speelvolgorde: rust en poules afwisselen", () => {
+test("speelvolgorde in rondes: niemand twee keer tegelijk", () => {
   let id = 0;
   const poule = (pouleId, teams) =>
     roundRobin(teams).map(([a, b]) => ({
@@ -87,17 +87,40 @@ test("speelvolgorde: rust en poules afwisselen", () => {
       status: "Scheduled",
       teams: [a, b].map((t) => ({ teamId: t, team: { player1: { id: t } } })),
     }));
-  const matches = [...poule(1, [1, 2, 3, 4]), ...poule(2, [5, 6, 7, 8])];
-  const order = playOrder(matches);
-  assert.equal(new Set(order.map((m) => m.id)).size, matches.length);
-  for (let i = 1; i < order.length; i++) {
-    const before = order[i - 1].teams.map((t) => t.teamId);
-    assert.ok(!order[i].teams.some((t) => before.includes(t.teamId)), "twee keer na elkaar op beurt " + i);
+  // zoals de voormiddag: twee poules van 4 en drie van 3
+  const matches = [
+    ...poule(1, [1, 2, 3, 4]), ...poule(2, [5, 6, 7, 8]),
+    ...poule(3, [9, 10, 11]), ...poule(4, [12, 13, 14]), ...poule(5, [15, 16, 17]),
+  ];
+  const check = (courts) => {
+    const rounds = playRounds(matches, courts);
+    assert.equal(new Set(rounds.flat().map((m) => m.id)).size, matches.length);
+    for (const round of rounds) {
+      const teams = round.flatMap((m) => m.teams.map((t) => t.teamId));
+      assert.equal(new Set(teams).size, teams.length);
+      assert.ok(round.length <= courts);
+    }
+    return rounds.length;
+  };
+  assert.equal(check(10), 3);
+  assert.equal(check(4), 6);
+  assert.equal(check(1), matches.length);
+  assert.equal(nextAssignments(matches, [{ id: 1 }, { id: 2 }, { id: 3 }]).length, 3);
+});
+
+test("poules van 3, 4 en 5 teams: nooit meer rondes dan nodig", () => {
+  for (const sizes of [[3], [4], [5], [5, 5, 5], [3, 4, 5], [5, 5, 5, 5]]) {
+    let id = 0;
+    let team = 0;
+    const matches = sizes.flatMap((size, pouleId) =>
+      roundRobin(Array.from({ length: size }, () => ++team)).map(([a, b]) => ({
+        id: ++id,
+        pouleId,
+        status: "Scheduled",
+        teams: [a, b].map((t) => ({ teamId: t, team: { player1: { id: t } } })),
+      }))
+    );
+    const needed = Math.max(...sizes.map((n) => (n % 2 ? n : n - 1)));
+    assert.equal(playRounds(matches, 10).length, needed, sizes.join(","));
   }
-  assert.notEqual(order[0].pouleId, order[1].pouleId);
-  // wie op het terrein staat, komt niet als eerste terug
-  matches[0].courtId = 1;
-  const busy = matches[0].teams.map((t) => t.teamId);
-  assert.ok(!playOrder(matches)[0].teams.some((t) => busy.includes(t.teamId)));
-  assert.equal(nextAssignments(matches, [{ id: 1 }, { id: 2 }, { id: 3 }]).length, 2);
 });

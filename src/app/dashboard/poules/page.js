@@ -82,7 +82,7 @@ function Poules({ tournament }) {
   return (
     <>
       <PageHeader title="Poules" subtitle={`${free.length} teams nog zonder poule${poules.length > 1 ? " · sleep een team (of tik op ⇄) om te verplaatsen" : ""}`}>
-        {free.length > 1 && <button className="btn" onClick={() => setAuto(4)}>Automatisch verdelen</button>}
+        {free.length > 1 && <button className="btn" onClick={() => setAuto(5)}>Automatisch verdelen</button>}
         {poules.length > 0 && (
           <button className="btn" onClick={() => setFinal({ name: "Eindfase", ids: [], perPoule: 2 })}>Eindfase maken</button>
         )}

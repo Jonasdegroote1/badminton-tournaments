@@ -5,7 +5,7 @@ import TournamentSelect from "@/components/TournamentSelect";
 import { fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
 import { roundName } from "@/lib/bracket";
-import { playOrder } from "@/lib/order";
+import { playRounds } from "@/lib/order";
 import { useTournament } from "@/lib/tournament";
 
 const Teams = ({ match }) => (
@@ -18,13 +18,14 @@ const Teams = ({ match }) => (
 
 function Board({ tournament }) {
   const { data: poules, error } = useSWR(`/api/poules?tournamentId=${tournament.id}`, fetcher, { refreshInterval: 10000 });
-  if (!poules) return <p className="muted">{error ? "Kan de wedstrijden niet laden." : "Laden..."}</p>;
+  const { data: courts } = useSWR("/api/courts", fetcher);
+  if (!poules || !courts) return <p className="muted">{error ? "Kan de wedstrijden niet laden." : "Laden..."}</p>;
 
   const matches = poules.flatMap((p) =>
     p.matches.map((m) => ({ ...m, pouleName: m.round ? `${p.name} · ${roundName(m.round)}` : p.name }))
   );
   const playing = matches.filter((m) => m.status !== "Played" && m.court).sort((a, b) => a.court.id - b.court.id);
-  const next = playOrder(matches).slice(0, 6);
+  const next = playRounds(matches, courts.length).flat().slice(0, 6);
 
   return (
     <>

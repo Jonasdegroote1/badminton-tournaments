@@ -138,10 +138,9 @@ select.inline { width: auto; padding: .2rem .4rem; font-size: .85rem; }
 @media (max-width: 760px) {
   .planning thead { display: none; }
   .planning, .planning tbody { display: block; }
-  .planning tr { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: .4rem .75rem; align-items: center; padding: .7rem .25rem; border-bottom: 1px solid var(--line); }
+  .planning tr { display: grid; grid-template-columns: 1fr auto; gap: .4rem .75rem; align-items: center; padding: .7rem .25rem; border-bottom: 1px solid var(--line); }
   .planning td { border: 0; padding: 0; }
-  .planning td:nth-child(3) { text-align: right; color: var(--muted); font-size: .85rem; }
-  .planning td:nth-child(4) { grid-column: 2; }
+  .planning td:nth-child(2) { text-align: right; color: var(--muted); font-size: .85rem; }
 }
 
 /* knoppencel blijft een gewone tabelcel, anders verspringen de lijnen */
@@ -153,4 +152,10 @@ td.row-actions > * + * { margin-left: .5rem; }
   .stack td.row-actions > * + * { margin-left: 0; }
 }
 
-td.turn { color: var(--muted); width: 2.5rem; }
+.round-head td { padding-top: 1.1rem; font-weight: 700; color: var(--primary); }
+@media (max-width: 760px) { .planning .round-head td:first-child { grid-column: 1 / -1; } }
+
+.called { border: 2px solid var(--primary); }
+.called .list li { justify-content: flex-start; }
+.called .list li > strong { min-width: 6.5rem; color: var(--primary); }
+tr.fresh td:first-child { box-shadow: inset 4px 0 0 var(--primary); }

@@ -3,7 +3,8 @@ import { useState } from "react";
 import { send } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
 import { checkSets, unusualSet } from "@/lib/scores";
-import { FormModal } from "./ui";
+import { useAutoFill, fillFreeCourts } from "@/lib/autoFill";
+import { FormModal, notify } from "./ui";
 
 const emptySet = () => ({ team1Score: "", team2Score: "" });
 
@@ -28,6 +29,14 @@ export default function ScoreModal({ match, onClose, onSaved }) {
       throw new Error(`Niet opgeslagen, controleer set ${odd}.`);
     }
     await send("PUT", "/api/set-results", { matchId: match.id, sets: filled });
+    // alleen als er door deze uitslag een terrein vrijkomt (niet bij een correctie)
+    if (match.courtId && match.status !== "Played" && useAutoFill.getState().enabled) {
+      try {
+        await fillFreeCourts(match.tournamentId);
+      } catch (error) {
+        notify(`Score bewaard, maar aanvullen mislukte: ${error.message}`, "error");
+      }
+    }
     await onSaved();
   };
 
