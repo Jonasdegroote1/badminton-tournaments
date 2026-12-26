@@ -4,27 +4,10 @@ import ScoreModal from "@/components/ScoreModal";
 import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
+import { playOrder, nextAssignments } from "@/lib/order";
 import { roundName } from "@/lib/bracket";
 import WithTournament from "@/components/WithTournament";
 import { PageHeader, Empty, Loading, attempt } from "@/components/ui";
-
-const playersOf = (match) => match.teams.flatMap((t) => [t.team.player1?.id, t.team.player2?.id]).filter(Boolean);
-
-// Vult de vrije terreinen met open wedstrijden waarvan niemand al aan het spelen is
-function nextAssignments(matches, courts) {
-  const open = matches.filter((m) => m.status !== "Played");
-  const busy = new Set(open.filter((m) => m.courtId).flatMap(playersOf));
-  const free = courts.filter((c) => !open.some((m) => m.courtId === c.id));
-  const result = [];
-  for (const match of open.filter((m) => !m.courtId)) {
-    if (!free.length) break;
-    const players = playersOf(match);
-    if (players.some((id) => busy.has(id))) continue;
-    players.forEach((id) => busy.add(id));
-    result.push({ id: match.id, courtId: free.shift().id });
-  }
-  return result;
-}
 
 function Schedule({ tournament }) {
   const { data: matches, mutate } = useSWR(`/api/matches?tournamentId=${tournament.id}`, fetcher);
@@ -49,7 +32,8 @@ function Schedule({ tournament }) {
   };
 
   const open = matches.filter((m) => m.status !== "Played");
-  const sorted = [...open].sort((a, b) => (a.courtId || 999) - (b.courtId || 999) || a.id - b.id);
+  const queue = playOrder(matches);
+  const sorted = [...open.filter((m) => m.courtId).sort((a, b) => a.courtId - b.courtId), ...queue];
 
   return (
     <>
@@ -62,10 +46,11 @@ function Schedule({ tournament }) {
       ) : (
         <section className="card table-wrap">
           <table className="planning">
-            <thead><tr><th>Terrein</th><th>Poule</th><th>Wedstrijd</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Terrein</th><th>Poule</th><th>Wedstrijd</th><th></th></tr></thead>
             <tbody>
               {sorted.map((match) => (
                 <tr key={match.id} className={match.courtId ? "selected" : ""}>
+                  <td className="turn">{match.courtId ? "▶" : queue.indexOf(match) + 1}</td>
                   <td>
                     <select value={match.courtId || ""} onChange={(e) => assign([{ id: match.id, courtId: Number(e.target.value) || null }])}>
                       <option value="">Wachtrij</option>
