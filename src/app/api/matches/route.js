@@ -4,7 +4,7 @@ import { route, body, query, id, matchInclude, fail } from "@/lib/route";
 export const GET = route((req) =>
   prisma.match.findMany({
     where: { tournamentId: id(query(req, "tournamentId"), "toernooi") },
-    include: { ...matchInclude, poule: true, court: true },
+    include: { ...matchInclude, poule: true },
     orderBy: { id: "asc" },
   })
 );

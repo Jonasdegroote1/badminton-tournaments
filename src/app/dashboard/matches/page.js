@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
 import { checkSets, unusualSet } from "@/lib/scores";
+import { roundName } from "@/lib/bracket";
 import WithTournament from "@/components/WithTournament";
 import { PageHeader, FormModal, Empty, Loading, attempt } from "@/components/ui";
 
@@ -70,7 +71,7 @@ function Matches({ tournament }) {
           <div className="grid">
             {group.matches.map((match) => (
               <article key={match.id} className="card match">
-                <p className="muted">{match.court?.name || "Geen terrein"} · {match.status === "Played" ? "Gespeeld" : "Gepland"}</p>
+                <p className="muted">{match.round ? `${roundName(match.round)} · ` : ""}{match.court?.name || "Geen terrein"} · {match.status === "Played" ? "Gespeeld" : "Gepland"}</p>
                 {match.teams.map((entry, side) => (
                   <div key={entry.id} className="match-row">
                     <span>{teamName(entry.team)}</span>

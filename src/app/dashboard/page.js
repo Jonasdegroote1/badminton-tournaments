@@ -68,6 +68,7 @@ export default function DashboardPage() {
                   <td>{formatDate(t.date)}</td>
                   <td>{sessionName(t.session)}</td>
                   <td className="row-actions">
+                    <a className="btn small" href={`/api/export?tournamentId=${t.id}`} download>Back-up</a>
                     <button className="btn small" onClick={() => setForm(t)}>Bewerken</button>
                     <button className="btn small danger" onClick={() => remove(t)}>Verwijderen</button>
                   </td>

@@ -72,6 +72,7 @@ model Team {
   player2Id  Int?
   strengthId Int
   pouleId    Int?
+  category   String?    // heren, dames of gemengd
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   standings  Standing?
@@ -101,6 +102,7 @@ model Poule {
   strengthId   Int
   tournamentId Int
   name         String
+  bracket      Json?    // alleen bij een eindfase: teams in de volgorde van het schema
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   matches      Match[] 
@@ -119,6 +121,7 @@ model Match {
   tournamentId Int
   status       String
   courtId      Int?     // courtId is nu optioneel
+  round        Int?     // eindfase: 8 = kwartfinale, 4 = halve finale, 2 = finale
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   court        Court?   @relation(fields: [courtId], references: [id]) // De relatie met Court is ook optioneel

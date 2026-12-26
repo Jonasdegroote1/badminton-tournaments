@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/api";
 import { calculateStandings, teamName } from "@/lib/calculateStandings";
 import { Empty, Loading } from "./ui";
+import Bracket from "./Bracket";
 
 // Gebruikt op de publieke pagina en in het dashboard
 export default function Results({ tournament }) {
@@ -17,17 +18,24 @@ export default function Results({ tournament }) {
   const poule = poules.find((p) => p.id === selectedId) || poules[0];
   const standings = calculateStandings(poule);
   const played = poule.matches.filter((m) => m.setResults.length);
+  const teams = poules.flatMap((p) => p.teams);
 
   return (
     <>
       <div className="tabs">
         {poules.map((p) => (
           <button key={p.id} className={`btn ${p.id === poule.id ? "primary" : ""}`} onClick={() => setSelectedId(p.id)}>
-            {p.name} <small>({p.strength.name})</small>
+            {p.name} {!p.bracket && <small>({p.strength.name})</small>}
           </button>
         ))}
       </div>
 
+      {poule.bracket ? (
+        <section className="card">
+          <h2>{poule.name}</h2>
+          <Bracket poule={poule} teams={teams} />
+        </section>
+      ) : (
       <section className="card">
         <h2>Stand {poule.name}</h2>
         <p className="muted">{played.length} van {poule.matches.length} wedstrijden gespeeld</p>
@@ -52,8 +60,9 @@ export default function Results({ tournament }) {
           </table>
         </div>
       </section>
+      )}
 
-      {played.length > 0 && (
+      {!poule.bracket && played.length > 0 && (
         <section className="card">
           <h2>Uitslagen</h2>
           <ul className="list">

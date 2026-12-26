@@ -2,6 +2,7 @@
 import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
+import { roundName } from "@/lib/bracket";
 import WithTournament from "@/components/WithTournament";
 import { PageHeader, Empty, Loading, attempt } from "@/components/ui";
 
@@ -69,7 +70,7 @@ function Schedule({ tournament }) {
                       ))}
                     </select>
                   </td>
-                  <td>{match.poule.name}</td>
+                  <td>{match.poule.name}{match.round ? ` · ${roundName(match.round)}` : ""}</td>
                   <td>{match.teams.map((t) => teamName(t.team)).join("  –  ")}</td>
                 </tr>
               ))}

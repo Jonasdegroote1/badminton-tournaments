@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { route, body, query, id, fail } from "@/lib/route";
+import { CATEGORIES } from "@/lib/categories";
+
+const category = (value) => (!value ? null : CATEGORIES.includes(value) ? value : fail("Onbekende categorie."));
 
 export const GET = route((req) =>
   prisma.team.findMany({
@@ -32,6 +35,7 @@ export const POST = route(async (req) => {
     player1Id: id(input.player1Id, "speler 1"),
     player2Id: input.player2Id ? id(input.player2Id, "speler 2") : null,
     strengthId: id(input.strengthId, "sterkte"),
+    category: category(input.category),
   };
   await checkPlayers(data.tournamentId, data.player1Id, data.player2Id);
   return prisma.team.create({ data });
@@ -47,6 +51,7 @@ export const PUT = route(async (req) => {
   if (input.player1Id !== undefined) data.player1Id = id(input.player1Id, "speler 1");
   if (input.player2Id !== undefined) data.player2Id = input.player2Id ? id(input.player2Id, "speler 2") : null;
   if (input.strengthId !== undefined) data.strengthId = id(input.strengthId, "sterkte");
+  if (input.category !== undefined) data.category = category(input.category);
   if (input.pouleId !== undefined) data.pouleId = input.pouleId ? id(input.pouleId, "poule") : null;
 
   const next = { ...team, ...data };
@@ -70,6 +75,7 @@ export const PUT = route(async (req) => {
       include: { teams: true, _count: { select: { matches: true } } },
     });
     if (target?.tournamentId !== team.tournamentId) fail("Deze poule hoort bij een ander toernooi.");
+    if (target.bracket) fail("Teams komen in de eindfase via de poulestanden.");
   }
   // Heeft de nieuwe poule al een schema, dan speelt het team daar tegen iedereen.
   // Een poule met maar 1 team kon nog geen schema hebben: dat ene duel komt er dan bij.
@@ -78,7 +84,8 @@ export const PUT = route(async (req) => {
 
   // Alleen de wedstrijden van dit team verdwijnen (sets gaan mee); de rest blijft staan
   const [, updated] = await prisma.$transaction([
-    prisma.match.deleteMany({ where: { teams: { some: { teamId: team.id } } } }),
+    // eindfasewedstrijden blijven staan
+    prisma.match.deleteMany({ where: { pouleId: team.pouleId ?? 0, teams: { some: { teamId: team.id } } } }),
     prisma.team.update({ where: { id: team.id }, data }),
     ...opponents.map((opponent) =>
       prisma.match.create({
@@ -98,6 +105,10 @@ export const DELETE = route(async (req) => {
   const teamId = id(query(req, "id"));
   if (await prisma.teamsInMatch.count({ where: { teamId } })) {
     fail("Dit team heeft al wedstrijden. Wis eerst de wedstrijden van de poule.", 409);
+  }
+  const team = await prisma.team.findUnique({ where: { id: teamId }, include: { tournament: { include: { poules: true } } } });
+  if (team?.tournament.poules.some((p) => p.bracket?.includes(teamId))) {
+    fail("Dit team staat in de eindfase. Verwijder eerst die eindfase.", 409);
   }
   await prisma.team.delete({ where: { id: teamId } });
 });

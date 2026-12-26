@@ -20,7 +20,7 @@ export function route(fn, { isPublic = false } = {}) {
     }
     try {
       const result = await fn(request);
-      return Response.json(result ?? { ok: true });
+      return result instanceof Response ? result : Response.json(result ?? { ok: true });
     } catch (error) {
       if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status });
       if (error.code === "P2002") return Response.json({ error: "Dit bestaat al (naam, e-mail of gsm)." }, { status: 409 });
@@ -41,6 +41,7 @@ export const optional = (value) => (typeof value === "string" && value.trim()) |
 export const playerName = { select: { id: true, firstName: true, lastName: true } };
 
 export const matchInclude = {
+  court: true,
   setResults: { orderBy: { setNumber: "asc" } },
   teams: {
     orderBy: { id: "asc" }, // volgorde bepaalt team1/team2 in de scores

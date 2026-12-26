@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
 import { moveWarning } from "@/lib/moveTeam";
+import { CATEGORIES } from "@/lib/categories";
 import WithTournament from "@/components/WithTournament";
 import { PageHeader, FormModal, Field, Empty, Loading, attempt } from "@/components/ui";
 
@@ -14,13 +15,14 @@ function Teams({ tournament }) {
   const { data: strengths = [] } = useSWR("/api/strength", fetcher);
   const [search, setSearch] = useState("");
   const [strength, setStrength] = useState("");
+  const [category, setCategory] = useState("");
   const [form, setForm] = useState(null);
 
   if (!teams) return <Loading />;
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const rows = teams.filter(
-    (t) => teamName(t).toLowerCase().includes(search.toLowerCase()) && (!strength || t.strengthId === Number(strength))
+    (t) => teamName(t).toLowerCase().includes(search.toLowerCase()) && (!strength || t.strengthId === Number(strength)) && (!category || (t.category || "geen") === category)
   );
 
   const save = async () => {
@@ -30,6 +32,7 @@ function Teams({ tournament }) {
       player1Id: Number(form.player1Id),
       player2Id: Number(form.player2Id) || null,
       strengthId: Number(form.strengthId),
+      category: form.category || null,
       ...(form.id ? { pouleId: Number(form.pouleId) || null } : {}),
     };
     const current = teams.find((t) => t.id === form.id);
@@ -53,6 +56,14 @@ function Teams({ tournament }) {
     }, "Team verwijderd");
   };
 
+  const setTeamCategory = (team, value) =>
+    attempt(async () => {
+      await send("PUT", "/api/teams", { id: team.id, category: value || null });
+      await mutate();
+    }, "Categorie opgeslagen");
+
+  const categoryOptions = CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>);
+
   const playerSelect = (key, label, emptyLabel, required) => (
     <Field label={label}>
       <select value={form[key]} onChange={set(key)} required={required}>
@@ -65,7 +76,7 @@ function Teams({ tournament }) {
   return (
     <>
       <PageHeader title="Teams" subtitle={`${teams.length} teams, ${teams.filter((t) => !t.pouleId).length} zonder poule`}>
-        <button className="btn primary" onClick={() => setForm({ player1Id: "", player2Id: "", strengthId: "" })}>+ Nieuw team</button>
+        <button className="btn primary" onClick={() => setForm({ player1Id: "", player2Id: "", strengthId: "", category: "" })}>+ Nieuw team</button>
       </PageHeader>
 
       <div className="filters">
@@ -74,6 +85,11 @@ function Teams({ tournament }) {
           <option value="">Alle sterktes</option>
           {strengths.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
+        <select aria-label="Filter categorie" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">Alle categorieën</option>
+          {categoryOptions}
+          <option value="geen">zonder categorie</option>
+        </select>
       </div>
 
       {rows.length === 0 ? (
@@ -81,15 +97,21 @@ function Teams({ tournament }) {
       ) : (
         <section className="card table-wrap">
           <table className="stack">
-            <thead><tr><th>Team</th><th>Sterkte</th><th>Poule</th><th></th></tr></thead>
+            <thead><tr><th>Team</th><th>Categorie</th><th>Sterkte</th><th>Poule</th><th></th></tr></thead>
             <tbody>
               {rows.map((t) => (
                 <tr key={t.id}>
                   <td>{teamName(t)}</td>
+                  <td>
+                    <select className="inline" aria-label={`Categorie ${teamName(t)}`} value={t.category || ""} onChange={(e) => setTeamCategory(t, e.target.value)}>
+                      <option value="">categorie?</option>
+                      {categoryOptions}
+                    </select>
+                  </td>
                   <td><span className="badge">{t.strength.name}</span></td>
                   <td>{t.poule?.name || <span className="muted">geen</span>}</td>
                   <td className="row-actions">
-                    <button className="btn small" onClick={() => setForm({ id: t.id, player1Id: t.player1Id, player2Id: t.player2Id || "", strengthId: t.strengthId, pouleId: t.pouleId || "" })}>Bewerken</button>
+                    <button className="btn small" onClick={() => setForm({ id: t.id, player1Id: t.player1Id, player2Id: t.player2Id || "", strengthId: t.strengthId, category: t.category || "", pouleId: t.pouleId || "" })}>Bewerken</button>
                     <button className="btn small danger" onClick={() => remove(t)}>Verwijderen</button>
                   </td>
                 </tr>
@@ -103,6 +125,12 @@ function Teams({ tournament }) {
         <FormModal title={form.id ? "Team bewerken" : "Nieuw team"} onClose={() => setForm(null)} onSubmit={save}>
           {playerSelect("player1Id", "Speler 1", "Kies een speler", true)}
           {playerSelect("player2Id", "Speler 2", "Geen (enkelspel)", false)}
+          <Field label="Categorie">
+            <select value={form.category} onChange={set("category")}>
+              <option value="">Geen</option>
+              {categoryOptions}
+            </select>
+          </Field>
           <Field label="Sterkte">
             <select value={form.strengthId} onChange={set("strengthId")} required>
               <option value="">Kies een sterkte</option>
@@ -113,7 +141,7 @@ function Teams({ tournament }) {
             <Field label="Poule">
               <select value={form.pouleId} onChange={set("pouleId")}>
                 <option value="">Geen poule</option>
-                {poules.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {poules.filter((p) => !p.bracket).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </Field>
           )}

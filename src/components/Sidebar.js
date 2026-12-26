@@ -29,6 +29,7 @@ export default function Sidebar() {
       </nav>
       <div className="sidebar-footer">
         <Link href="/">Publieke pagina ↗</Link>
+        <Link href="/zaal">Zaalscherm ↗</Link>
         <button className="btn" onClick={() => signOut({ callbackUrl: "/auth/login" })}>Uitloggen</button>
       </div>
     </aside>
