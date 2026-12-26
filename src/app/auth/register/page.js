@@ -1,53 +1,34 @@
-// app/auth/register/page.js
-
 "use client";
-
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import "@/styles/components/login.css";
+import { Field, attempt } from "@/components/ui";
+import { send } from "@/lib/api";
 
 export default function RegisterPage() {
-  const [form, setForm] = useState({ email: "", password: "", firstName: "", lastName: "" });
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const router = useRouter();
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleRegister = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-
-    setLoading(false);
-
-    if (response.ok) {
-      alert("Registratie succesvol!");
-      router.push("/auth/login");
-    } else {
-      const data = await response.json();
-      alert("Fout: " + (data.message || data.error || "Onbekende fout"));
-    }
+    setBusy(true);
+    const form = Object.fromEntries(new FormData(e.currentTarget));
+    const ok = await attempt(() => send("POST", "/api/auth/register", form), "Account aangemaakt");
+    setBusy(false);
+    if (ok) router.push("/auth/login");
   };
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-        <h2>Registreren</h2>
-        <form onSubmit={handleRegister}>
-          <input type="text" name="firstName" onChange={handleChange} placeholder="Voornaam" required />
-          <input type="text" name="lastName" onChange={handleChange} placeholder="Achternaam" required />
-          <input type="email" name="email" onChange={handleChange} placeholder="Email" required />
-          <input type="password" name="password" onChange={handleChange} placeholder="Wachtwoord" required />
-          <button type="submit" disabled={loading}>{loading ? "Registreren..." : "Registreren"}</button>
-        </form>
-      </div>
-    </div>
+    <main className="auth">
+      <form className="card" onSubmit={submit}>
+        <h1>Account aanmaken</h1>
+        <Field label="Voornaam"><input name="firstName" required /></Field>
+        <Field label="Achternaam"><input name="lastName" required /></Field>
+        <Field label="E-mail"><input name="email" type="email" required /></Field>
+        <Field label="Wachtwoord (minstens 8 tekens)"><input name="password" type="password" minLength={8} required /></Field>
+        <button className="btn primary" disabled={busy}>{busy ? "Bezig..." : "Registreren"}</button>
+        <Link href="/auth/login">Terug naar inloggen</Link>
+      </form>
+    </main>
   );
 }

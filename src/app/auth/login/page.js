@@ -1,59 +1,34 @@
 "use client";
-
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import "@/styles/components/login.css";
+import { signIn } from "next-auth/react";
+import { Field, notify } from "@/components/ui";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const router = useRouter();
 
-  const handleLogin = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
-    setLoading(false);
-
+    setBusy(true);
+    const form = Object.fromEntries(new FormData(e.currentTarget));
+    const result = await signIn("credentials", { ...form, redirect: false });
     if (result?.error) {
-      alert("Fout bij inloggen: " + result.error);
-    } else {
-      router.push("/dashboard");
-    }
+      notify(result.error, "error");
+      setBusy(false);
+    } else router.push("/dashboard");
   };
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-        <h2>Login</h2>
-        <form onSubmit={handleLogin}>
-          <input 
-            type="email" 
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)} 
-            placeholder="Email" 
-            required 
-          />
-          <input 
-            type="password" 
-            value={password} 
-            onChange={(e) => setPassword(e.target.value)} 
-            placeholder="Wachtwoord" 
-            required 
-          />
-          <button type="submit" disabled={loading}>
-            {loading ? "Inloggen..." : "Login"}
-          </button>
-        </form>
-      </div>
-    </div>
+    <main className="auth">
+      <form className="card" onSubmit={submit}>
+        <h1>Inloggen</h1>
+        <Field label="E-mail"><input name="email" type="email" autoComplete="email" required /></Field>
+        <Field label="Wachtwoord"><input name="password" type="password" autoComplete="current-password" required /></Field>
+        <button className="btn primary" disabled={busy}>{busy ? "Bezig..." : "Inloggen"}</button>
+        <Link href="/">Bekijk de uitslagen</Link>
+      </form>
+    </main>
   );
 }

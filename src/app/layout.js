@@ -1,16 +1,13 @@
-// app/layout.js
-"use client";
+import Providers from "@/components/Providers";
+import "@/styles/app.css";
 
-import { SessionProvider } from "next-auth/react";  // Importeer de SessionProvider
+export const metadata = { title: "Badmintontornooi", description: "Inschrijvingen, poules en uitslagen" };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="nl">
-      <head />
-      <body style={{ margin: 0, fontFamily: "Arial, Helvetica, sans-serif" }}>
-        <SessionProvider>
-          {children}  {/* Hiermee wordt de sessiecontext beschikbaar voor alle pagina's */}
-        </SessionProvider>
+      <body suppressHydrationWarning>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

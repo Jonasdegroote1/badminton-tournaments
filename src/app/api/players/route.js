@@ -1,128 +1,46 @@
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
-export async function GET(request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+import { route, body, query, id, text, optional, fail } from "@/lib/route";
 
-  const { searchParams } = new URL(request.url);
-  const tournamentId = parseInt(searchParams.get("tournamentId"));
+const data = ({ firstName, lastName, clubId, mail, phone }) => ({
+  firstName: text(firstName, "Voornaam"),
+  lastName: text(lastName, "Achternaam"),
+  clubId: clubId ? id(clubId, "club") : null,
+  mail: optional(mail),
+  phone: optional(phone),
+});
 
-  if (isNaN(tournamentId)) {
-    return new Response(
-      JSON.stringify({ error: "Ongeldig tournamentId" }),
-      { 
-        status: 400, 
-        headers: { "Content-Type": "application/json" } 
-      }
-    );
+// Met ?tournamentId enkel de spelers van dat toernooi, anders iedereen
+export const GET = route((req) => {
+  const tournamentId = query(req, "tournamentId");
+  return prisma.player.findMany({
+    where: tournamentId ? { playerTournaments: { some: { tournamentId } } } : {},
+    include: { club: true },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+  });
+});
+
+export const POST = route(async (req) => {
+  const input = await body(req);
+  return prisma.player.create({
+    data: {
+      ...data(input),
+      ...(input.tournamentId ? { playerTournaments: { create: { tournamentId: id(input.tournamentId) } } } : {}),
+    },
+  });
+});
+
+export const PUT = route(async (req) => {
+  const input = await body(req);
+  return prisma.player.update({ where: { id: id(input.id) }, data: data(input) });
+});
+
+export const DELETE = route(async (req) => {
+  const playerId = id(query(req, "id"));
+  if (await prisma.team.count({ where: { OR: [{ player1Id: playerId }, { player2Id: playerId }] } })) {
+    fail("Deze speler zit nog in een team. Verwijder eerst het team.", 409);
   }
-
-  try {
-    const players = await prisma.player.findMany({
-      where: {
-        playerTournaments: {
-          some: {
-            tournamentId: tournamentId,
-          },
-        },
-      },
-      include: { 
-        club: true // club info ophalen
-      },
-    });
-
-
-    return new Response(JSON.stringify(players), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (error) {
-    console.error("Error fetching players:", error);
-    return new Response(JSON.stringify({ error: "Error fetching players" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-}
-
-export async function POST(request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
-
-  const { firstName, lastName, clubId, mail, phone } = await request.json();
-
-  try {
-    const data = {
-      firstName,
-      lastName,
-      ...(clubId ? { clubId } : {}),
-      ...(mail ? { mail } : {}),
-      ...(phone ? { phone } : {}),
-    };
-
-    const player = await prisma.player.create({ data });
-
-
-    return new Response(JSON.stringify(player), {
-      status: 201,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Error creating player:', error);
-    return new Response(JSON.stringify({ error: 'Error creating player' }), {
-      status: 500,
-    });
-  }
-}
-
-
-export async function PUT(request) {
-
-  const denied = await requireAdmin();
-  if (denied) return denied;
-  
-  const { id, firstName, lastName, clubId } = await request.json();
-
-  try {
-    const player = await prisma.player.update({
-      where: { id },
-      data: { firstName, lastName, clubId },
-    });
-
-
-    return new Response(JSON.stringify(player), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Error updating player:', error);
-    return new Response(JSON.stringify({ error: 'Error updating player' }), {
-      status: 500,
-    });
-  }
-}
-
-export async function DELETE(request) {
-
-  const denied = await requireAdmin();
-  if (denied) return denied;
-
-  const { id } = await request.json();
-
-  try {
-    const player = await prisma.player.delete({
-      where: { id },
-    });
-
-
-    return new Response(JSON.stringify(player), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Error deleting player:', error);
-    return new Response(JSON.stringify({ error: 'Error deleting player' }), {
-      status: 500,
-    });
-  }
-}
+  await prisma.$transaction([
+    prisma.playerTournament.deleteMany({ where: { playerId } }),
+    prisma.player.delete({ where: { id: playerId } }),
+  ]);
+});

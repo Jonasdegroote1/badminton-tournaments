@@ -1,43 +1,33 @@
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
-export async function GET(request) {
+import { route, body, query, id, text, fail } from "@/lib/route";
 
-  // Iedereen kan tournaments ophalen
-  try {
-    const tournaments = await prisma.tournament.findMany();
+const data = ({ name, date, session }) => ({
+  name: text(name, "Naam"),
+  date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : fail("Kies een geldige datum."),
+  session: ["VM", "NM"].includes(session) ? session : fail("Kies voor- of namiddag."),
+});
 
-    return new Response(JSON.stringify(tournaments), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (error) {
-    console.error("Error fetching tournaments:", error);
-    return new Response(JSON.stringify({ error: "Error fetching tournaments" }), {
-      status: 500,
-    });
-  }
-}
+export const GET = route(
+  () => prisma.tournament.findMany({ orderBy: [{ date: "asc" }, { session: "desc" }] }),
+  { isPublic: true }
+);
 
-export async function POST(request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+export const POST = route(async (req) => prisma.tournament.create({ data: data(await body(req)) }));
 
-  const { name, date, session: tournamentSession } = await request.json(); // Fix variable name for the tournament session
+export const PUT = route(async (req) => {
+  const input = await body(req);
+  return prisma.tournament.update({ where: { id: id(input.id) }, data: data(input) });
+});
 
-  try {
-    // Create the tournament in the database
-    const tournament = await prisma.tournament.create({
-      data: { name, date, session: tournamentSession },
-    });
-
-    return new Response(JSON.stringify(tournament), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (error) {
-    console.error("Error creating tournament:", error);
-    return new Response(JSON.stringify({ error: "Error creating tournament" }), {
-      status: 500,
-    });
-  }
-}
+export const DELETE = route(async (req) => {
+  const tournamentId = id(query(req, "id"));
+  const where = { tournamentId };
+  await prisma.$transaction([
+    prisma.match.deleteMany({ where }),
+    prisma.standing.deleteMany({ where }),
+    prisma.team.deleteMany({ where }),
+    prisma.poule.deleteMany({ where }),
+    prisma.playerTournament.deleteMany({ where }),
+    prisma.tournament.delete({ where: { id: tournamentId } }),
+  ]);
+});

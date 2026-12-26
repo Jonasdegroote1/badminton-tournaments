@@ -1,95 +1,49 @@
-export function calculateStandings(poules) {
-  const standings = {};
+export const teamName = (team) =>
+  [team?.player1, team?.player2]
+    .filter(Boolean)
+    .map((p) => `${p.firstName} ${p.lastName}`)
+    .join(" & ");
 
-  poules.forEach((poule) => {
-    poule.teams.forEach((team) => {
-      if (!standings[team.id]) {
-        standings[team.id] = {
-          teamId: team.id,
-          teamName: `${team.player1?.firstName || ""} ${team.player1?.lastName || ""}` +
-                    (team.player2 ? ` & ${team.player2.firstName} ${team.player2.lastName}` : ''),
-          played: 0,
-          won: 0,
-          lost: 0,
-          setsWon: 0,
-          setsLost: 0,
-          points: 0,
-        };
-      }
-    });
+// Volgorde: gewonnen wedstrijden, setverschil, puntenverschil, gescoorde punten
+export function calculateStandings(poule) {
+  const rows = new Map(
+    (poule.teams || []).map((team) => [
+      team.id,
+      { teamId: team.id, name: teamName(team), played: 0, won: 0, lost: 0, setsWon: 0, setsLost: 0, points: 0, against: 0 },
+    ])
+  );
 
-    if (!poule.matches) return;
+  for (const match of poule.matches || []) {
+    if (!match.setResults?.length || match.teams?.length !== 2) continue;
+    const [a, b] = match.teams.map((t) => rows.get(t.teamId));
+    if (!a || !b) continue;
 
-    poule.matches.forEach((match) => {
-      if (!match.setResults || match.setResults.length === 0) return;
-      if (!match.teams || match.teams.length < 2) return;
-
-      const [team1Entry, team2Entry] = match.teams;
-      const team1 = team1Entry?.team;
-      const team2 = team2Entry?.team;
-
-      if (!team1 || !team2) return;
-
-      const team1Id = team1.id;
-      const team2Id = team2.id;
-
-      // Team kan intussen uit de poule gehaald zijn
-      if (!standings[team1Id] || !standings[team2Id]) return;
-
-      let team1SetsWon = 0;
-      let team2SetsWon = 0;
-      let team1TotalPoints = 0;
-      let team2TotalPoints = 0;
-
-      match.setResults.forEach((set) => {
-        if (set.team1Score > set.team2Score) {
-          team1SetsWon++;
-        } else {
-          team2SetsWon++;
-        }
-        team1TotalPoints += set.team1Score;
-        team2TotalPoints += set.team2Score;
-      });
-
-      standings[team1Id].played++;
-      standings[team2Id].played++;
-
-      standings[team1Id].setsWon += team1SetsWon;
-      standings[team1Id].setsLost += team2SetsWon;
-      standings[team1Id].points += team1TotalPoints;
-
-      standings[team2Id].setsWon += team2SetsWon;
-      standings[team2Id].setsLost += team1SetsWon;
-      standings[team2Id].points += team2TotalPoints;
-
-      if (team1SetsWon > team2SetsWon) {
-        standings[team1Id].won++;
-        standings[team2Id].lost++;
-      } else {
-        standings[team2Id].won++;
-        standings[team1Id].lost++;
-      }
-    });
-  });
-
-  const sorted = Object.values(standings).sort((a, b) => {
-    if (b.won !== a.won) return b.won - a.won;
-    const setDiffA = a.setsWon - a.setsLost;
-    const setDiffB = b.setsWon - b.setsLost;
-    if (setDiffB !== setDiffA) return setDiffB - setDiffA;
-    return b.points - a.points;
-  });
-
-  // Medaille toevoegen
-  sorted.forEach((team, index) => {
-    if (index === 0) {
-      team.teamName = "🥇 " + team.teamName;
-    } else if (index === 1) {
-      team.teamName = "🥈 " + team.teamName;
-    } else if (index === 2) {
-      team.teamName = "🥉 " + team.teamName;
+    let setsA = 0;
+    let setsB = 0;
+    for (const set of match.setResults) {
+      if (set.team1Score > set.team2Score) setsA++;
+      else setsB++;
+      a.points += set.team1Score;
+      a.against += set.team2Score;
+      b.points += set.team2Score;
+      b.against += set.team1Score;
     }
-  });
+    a.played++;
+    b.played++;
+    a.setsWon += setsA;
+    a.setsLost += setsB;
+    b.setsWon += setsB;
+    b.setsLost += setsA;
+    const [winner, loser] = setsA > setsB ? [a, b] : [b, a];
+    winner.won++;
+    loser.lost++;
+  }
 
-  return sorted;
+  return [...rows.values()].sort(
+    (a, b) =>
+      b.won - a.won ||
+      b.setsWon - b.setsLost - (a.setsWon - a.setsLost) ||
+      b.points - b.against - (a.points - a.against) ||
+      b.points - a.points
+  );
 }

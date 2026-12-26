@@ -1,31 +1,28 @@
-// app/api/auth/register/route.js
-
+import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import bcrypt from "bcryptjs";
+import { route, body, text, fail } from "@/lib/route";
 
-export async function POST(req) {
-  // Alleen de allereerste account mag zonder login; daarna enkel door een admin
-  if ((await prisma.user.count()) > 0) {
-    const denied = await requireAdmin();
-    if (denied) return denied;
-  }
+// Alleen de allereerste account mag zonder login; daarna enkel door een admin
+export const POST = route(
+  async (req) => {
+    if ((await prisma.user.count()) > 0 && (await requireAdmin())) fail("Alleen een admin kan accounts aanmaken.", 403);
 
-  const { email, password, firstName, lastName } = await req.json();
+    const input = await body(req);
+    const email = text(input.email, "E-mail");
+    const password = text(input.password, "Wachtwoord");
+    if (password.length < 8) fail("Kies een wachtwoord van minstens 8 tekens.");
 
-  if (!email || !password || !firstName || !lastName) {
-    return new Response(JSON.stringify({ message: "Alle velden zijn verplicht" }), { status: 400 });
-  }
-
-  const existingUser = await prisma.user.findUnique({ where: { email } });
-  if (existingUser) {
-    return new Response(JSON.stringify({ message: "Gebruiker bestaat al" }), { status: 409 });
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const user = await prisma.user.create({
-    data: { email, password: hashedPassword, firstName, lastName, roleId: 1 },
-  });
-
-  return new Response(JSON.stringify({ id: user.id, email: user.email }), { status: 201 });
-}
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: await bcrypt.hash(password, 10),
+        firstName: text(input.firstName, "Voornaam"),
+        lastName: text(input.lastName, "Achternaam"),
+        roleId: 1,
+      },
+    });
+    return { id: user.id, email: user.email };
+  },
+  { isPublic: true }
+);
