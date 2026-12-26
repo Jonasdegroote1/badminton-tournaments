@@ -4,43 +4,17 @@ import Link from "next/link";
 import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
-import { checkSets, unusualSet } from "@/lib/scores";
+import ScoreModal from "@/components/ScoreModal";
 import { roundName } from "@/lib/bracket";
 import WithTournament from "@/components/WithTournament";
-import { PageHeader, FormModal, Empty, Loading, attempt } from "@/components/ui";
-
-const emptySet = () => ({ team1Score: "", team2Score: "" });
+import { PageHeader, Empty, Loading, attempt } from "@/components/ui";
 
 function Matches({ tournament }) {
   const { data: matches, mutate } = useSWR(`/api/matches?tournamentId=${tournament.id}`, fetcher);
-  const [edit, setEdit] = useState(null); // { match, sets }
+  const [edit, setEdit] = useState(null); // wedstrijd waarvan de score open staat
   const [onlyOpen, setOnlyOpen] = useState(false);
 
   if (!matches) return <Loading />;
-
-  const open = (match) =>
-    setEdit({ match, sets: [0, 1, 2].map((i) => (match.setResults[i] ? { ...match.setResults[i] } : emptySet())) });
-
-  const change = (i, key, value) =>
-    setEdit({ ...edit, sets: edit.sets.map((s, j) => (j === i ? { ...s, [key]: value } : s)) });
-
-  const save = async () => {
-    // lege rijen achteraan negeren
-    const sets = edit.sets
-      .filter((s) => s.team1Score !== "" || s.team2Score !== "")
-      .map((s) => ({
-        team1Score: s.team1Score === "" ? null : Number(s.team1Score),
-        team2Score: s.team2Score === "" ? null : Number(s.team2Score),
-      }));
-    const error = checkSets(sets);
-    if (error) throw new Error(error);
-    const odd = unusualSet(sets);
-    if (odd && !window.confirm(`Set ${odd} is geen gewone badmintonstand (tot 15 of tot 21). Toch opslaan?`)) {
-      throw new Error(`Niet opgeslagen, controleer set ${odd}.`);
-    }
-    await send("PUT", "/api/set-results", { matchId: edit.match.id, sets });
-    await mutate();
-  };
 
   const clear = (match) => {
     if (!window.confirm("Score van deze wedstrijd wissen?")) return;
@@ -79,7 +53,7 @@ function Matches({ tournament }) {
                   </div>
                 ))}
                 <div className="actions">
-                  <button className="btn small primary" onClick={() => open(match)}>{match.setResults.length ? "Score bewerken" : "Score invullen"}</button>
+                  <button className="btn small primary" onClick={() => setEdit(match)}>{match.setResults.length ? "Score bewerken" : "Score invullen"}</button>
                   {match.setResults.length > 0 && <button className="btn small" onClick={() => clear(match)}>Wissen</button>}
                 </div>
               </article>
@@ -88,21 +62,7 @@ function Matches({ tournament }) {
         </section>
       ))}
 
-      {edit && (
-        <FormModal title="Score" onClose={() => setEdit(null)} onSubmit={save}>
-          <div className="score-grid">
-            <span />
-            <small>{teamName(edit.match.teams[0]?.team)}</small>
-            <small>{teamName(edit.match.teams[1]?.team)}</small>
-            {edit.sets.map((set, i) => [
-              <span key={`l${i}`}>Set {i + 1}</span>,
-              ...["team1Score", "team2Score"].map((key) => (
-                <input key={`${key}${i}`} type="number" min="0" inputMode="numeric" aria-label={`Set ${i + 1} ${key}`} value={set[key]} onChange={(e) => change(i, key, e.target.value)} />
-              )),
-            ])}
-          </div>
-        </FormModal>
-      )}
+      {edit && <ScoreModal match={edit} onClose={() => setEdit(null)} onSaved={mutate} />}
     </>
   );
 }

@@ -17,6 +17,7 @@ function Teams({ tournament }) {
   const [strength, setStrength] = useState("");
   const [category, setCategory] = useState("");
   const [form, setForm] = useState(null);
+  const [selected, setSelected] = useState([]);
 
   if (!teams) return <Loading />;
 
@@ -62,6 +63,22 @@ function Teams({ tournament }) {
       await mutate();
     }, "Categorie opgeslagen");
 
+  // alleen wat ook zichtbaar is telt mee, zodat een filter nooit ongemerkt teams wijzigt
+  const chosen = rows.filter((t) => selected.includes(t.id));
+  const allChosen = rows.length > 0 && chosen.length === rows.length;
+  const toggle = (teamId) =>
+    setSelected((ids) => (ids.includes(teamId) ? ids.filter((x) => x !== teamId) : [...ids, teamId]));
+
+  const changeChosen = (change) =>
+    attempt(async () => {
+      try {
+        for (const team of chosen) await send("PUT", "/api/teams", { id: team.id, ...change });
+      } finally {
+        await mutate();
+      }
+      setSelected([]);
+    }, `${chosen.length} team(s) aangepast`);
+
   const categoryOptions = CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>);
 
   const playerSelect = (key, label, emptyLabel, required) => (
@@ -92,6 +109,28 @@ function Teams({ tournament }) {
         </select>
       </div>
 
+      {rows.length > 0 && (
+        <div className="bulk">
+          <label className="check">
+            <input type="checkbox" checked={allChosen} onChange={() => setSelected(allChosen ? [] : rows.map((t) => t.id))} />
+            {chosen.length ? `${chosen.length} geselecteerd` : "Alles selecteren"}
+          </label>
+          {chosen.length > 0 && (
+            <>
+              <select className="inline" aria-label="Categorie voor selectie" value="" onChange={(e) => changeChosen({ category: e.target.value === "geen" ? null : e.target.value })}>
+                <option value="" disabled>Categorie instellen...</option>
+                {categoryOptions}
+                <option value="geen">geen categorie</option>
+              </select>
+              <select className="inline" aria-label="Sterkte voor selectie" value="" onChange={(e) => changeChosen({ strengthId: Number(e.target.value) })}>
+                <option value="" disabled>Sterkte instellen...</option>
+                {strengths.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </>
+          )}
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <Empty>Geen teams gevonden.</Empty>
       ) : (
@@ -101,7 +140,12 @@ function Teams({ tournament }) {
             <tbody>
               {rows.map((t) => (
                 <tr key={t.id}>
-                  <td>{teamName(t)}</td>
+                  <td>
+                    <label className="check">
+                      <input type="checkbox" checked={selected.includes(t.id)} onChange={() => toggle(t.id)} />
+                      {teamName(t)}
+                    </label>
+                  </td>
                   <td>
                     <select className="inline" aria-label={`Categorie ${teamName(t)}`} value={t.category || ""} onChange={(e) => setTeamCategory(t, e.target.value)}>
                       <option value="">categorie?</option>

@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import ScoreModal from "@/components/ScoreModal";
 import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
@@ -27,6 +29,8 @@ function nextAssignments(matches, courts) {
 function Schedule({ tournament }) {
   const { data: matches, mutate } = useSWR(`/api/matches?tournamentId=${tournament.id}`, fetcher);
   const { data: courts = [] } = useSWR("/api/courts", fetcher);
+
+  const [scoring, setScoring] = useState(null);
 
   if (!matches) return <Loading />;
 
@@ -57,8 +61,8 @@ function Schedule({ tournament }) {
         <Empty>Er staan geen wedstrijden meer te wachten.</Empty>
       ) : (
         <section className="card table-wrap">
-          <table>
-            <thead><tr><th>Terrein</th><th>Poule</th><th>Wedstrijd</th></tr></thead>
+          <table className="planning">
+            <thead><tr><th>Terrein</th><th>Poule</th><th>Wedstrijd</th><th></th></tr></thead>
             <tbody>
               {sorted.map((match) => (
                 <tr key={match.id} className={match.courtId ? "selected" : ""}>
@@ -72,12 +76,17 @@ function Schedule({ tournament }) {
                   </td>
                   <td>{match.poule.name}{match.round ? ` · ${roundName(match.round)}` : ""}</td>
                   <td>{match.teams.map((t) => teamName(t.team)).join("  –  ")}</td>
+                  <td className="row-actions">
+                    <button className={`btn small ${match.courtId ? "primary" : ""}`} onClick={() => setScoring(match)}>Score</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
       )}
+
+      {scoring && <ScoreModal match={scoring} onClose={() => setScoring(null)} onSaved={mutate} />}
     </>
   );
 }

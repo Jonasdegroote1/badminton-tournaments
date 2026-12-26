@@ -131,3 +131,23 @@ select.inline { width: auto; padding: .2rem .4rem; font-size: .85rem; }
 .hall h2 { margin: 1rem 0 .75rem; font-size: 1.3rem; }
 .court h3 { color: var(--primary); }
 .court strong { font-size: 1.2rem; }
+
+.bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; min-height: 2rem; }
+.check input { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+
+@media (max-width: 760px) {
+  .planning thead { display: none; }
+  .planning, .planning tbody { display: block; }
+  .planning tr { display: grid; grid-template-columns: 1fr auto; gap: .4rem .75rem; align-items: center; padding: .7rem .25rem; border-bottom: 1px solid var(--line); }
+  .planning td { border: 0; padding: 0; }
+  .planning td:nth-child(2) { text-align: right; color: var(--muted); font-size: .85rem; }
+}
+
+/* knoppencel blijft een gewone tabelcel, anders verspringen de lijnen */
+th, td { vertical-align: middle; }
+td.row-actions { display: table-cell; text-align: right; white-space: nowrap; }
+td.row-actions > * + * { margin-left: .5rem; }
+@media (max-width: 760px) {
+  .stack td.row-actions { display: flex; white-space: normal; }
+  .stack td.row-actions > * + * { margin-left: 0; }
+}
