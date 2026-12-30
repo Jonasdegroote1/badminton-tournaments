@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 // Deze routes gebruikt de publieke resultatenpagina (alleen lezen)
-const PUBLIC_GET = ["/api/tournaments", "/api/poules", "/api/courts"];
+const PUBLIC_GET = ["/api/tournaments", "/api/poules"];
 
 export async function middleware(req) {
   const { pathname } = req.nextUrl;

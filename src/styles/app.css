@@ -127,10 +127,6 @@ select.inline { width: auto; padding: .2rem .4rem; font-size: .85rem; }
 .match-row.winner span { font-weight: 700; }
 .champion { font-weight: 700; font-size: 1.1rem; margin-bottom: .75rem; }
 
-.hall { padding: 1.5rem 2rem; font-size: 1.1rem; }
-.hall h2 { margin: 1rem 0 .75rem; font-size: 1.3rem; }
-.court h3 { color: var(--primary); }
-.court strong { font-size: 1.2rem; }
 
 .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; min-height: 2rem; }
 .check input { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
@@ -159,3 +155,65 @@ td.row-actions > * + * { margin-left: .5rem; }
 .called .list li { justify-content: flex-start; }
 .called .list li > strong { min-width: 6.5rem; color: var(--primary); }
 tr.fresh td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+
+.standings .num { width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.standings .group { border-left: 1px solid var(--line); text-align: center; }
+.standings .team { font-weight: 600; }
+.standings .won { font-weight: 700; color: var(--primary); }
+.standings tbody tr:nth-child(even) { background: #f6f7fb; }
+@media (max-width: 700px) {
+  .standings { font-size: .9rem; }
+  .standings th, .standings td { padding: .5rem .2rem; }
+  .standings .num { width: 1.9rem; }
+  .standings th { letter-spacing: 0; font-size: .7rem; }
+}
+.standings td:first-child, .standings thead tr:first-child th:first-child { width: 2.5rem; }
+
+.scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: .75rem; }
+.score { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.score-row { display: flex; align-items: center; gap: .25rem; padding: .5rem .75rem; color: var(--muted); }
+.score-row + .score-row { border-top: 1px solid var(--line); }
+.score-row.winner { color: inherit; font-weight: 700; background: #eef0fe; }
+.score-team { flex: 1; min-width: 0; }
+.score-set { width: 2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.score-set.set-won { color: var(--primary); font-weight: 700; }
+@media (max-width: 700px) { .standings td:first-child, .standings thead tr:first-child th:first-child { width: 1.2rem; } }
+
+.sheet header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #222; margin-bottom: .75rem; }
+.sheet header h2 { margin: 0 0 .25rem; font-size: 1.6rem; }
+.sheet h3 { margin: 1.25rem 0 .5rem; }
+.sheet th, .sheet td { border: 1px solid #999; padding: .25rem .5rem; color: #000; }
+.sheet th { background: #eee; }
+.sheet .box { width: 5rem; text-align: center; }
+.sheet .small { width: 3.5rem; text-align: center; font-weight: 700; }
+.sheet tbody + tbody { border-top: 2.5px solid #222; }
+.sheet tbody tr:last-child td { border-bottom: 1px solid #999; }
+.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: .75rem; margin-bottom: .75rem; }
+.slip { margin: 0; }
+.slip td { height: 3rem; }
+.slip .box { width: 3.5rem; }
+.slip p { margin: .75rem 0 0; }
+@media print {
+  .slips { grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0; break-after: page; }
+  .slips:last-child { break-after: auto; }
+  .slip { break-inside: avoid; font-size: 10pt; padding: 4mm; height: 86mm; border: 1px dashed #888; border-radius: 0; }
+  .sidebar, .no-print, .toast { display: none !important; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: none; }
+  body { background: #fff; }
+  .sheet { border: 0; padding: 0; margin: 0; font-size: 11pt; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+  .sheet tbody { break-inside: avoid; }
+  .sheet * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sheet th, .sheet td { padding: .6mm 2mm; height: 6.2mm; }
+  .sheet .box { width: 18mm; }
+  .sheet .small { width: 14mm; }
+  @page { size: A4; margin: 12mm; }
+}
+
+.qualifiers { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 .75rem; padding: .5rem .75rem; display: flex; flex-direction: column; gap: .35rem; }
+.qualifiers legend { font-weight: 700; padding: 0 .25rem; }
+.qualifiers .badge { margin-left: auto; }
+
+.invite { display: flex; flex-direction: column; gap: .8rem; max-width: 560px; }
+.invite .btn { align-self: flex-start; }

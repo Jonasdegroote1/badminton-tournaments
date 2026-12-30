@@ -1,3 +1,5 @@
+import { createInvite, readInvite } from "../src/lib/invite.js";
+import { walkoverSets, forfeitSide, withdrawnTeams, forfeitedBy } from "../src/lib/walkover.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkSets, unusualSet } from "../src/lib/scores.js";
@@ -123,4 +125,24 @@ test("poules van 3, 4 en 5 teams: nooit meer rondes dan nodig", () => {
     const needed = Math.max(...sizes.map((n) => (n % 2 ? n : n - 1)));
     assert.equal(playRounds(matches, 10).length, needed, sizes.join(","));
   }
+});
+
+test("afmelden: 21-0 21-0 voor de tegenstander, herkenbaar per team", () => {
+  const match = (side) => ({ teams: [{ teamId: 1 }, { teamId: 2 }], setResults: walkoverSets(side) });
+  assert.equal(forfeitSide(match(0)), 0);
+  assert.equal(forfeitSide(match(1)), 1);
+  assert.equal(forfeitSide({ setResults: [{ team1Score: 21, team2Score: 1 }, { team1Score: 21, team2Score: 0 }] }), null);
+  assert.deepEqual([...withdrawnTeams([match(1)])], [2]);
+  assert.ok(forfeitedBy(match(0), 1) && !forfeitedBy(match(0), 2));
+});
+
+test("uitnodiging: alleen geldig met juiste sleutel, ongewijzigd en niet verlopen", () => {
+  const token = createInvite("a@test.local", "geheim", 0);
+  assert.equal(readInvite(token, "geheim", 1000), "a@test.local");
+  assert.equal(readInvite(token, "ander", 1000), null);
+  assert.equal(readInvite(token, "geheim", 8 * 86400000), null);
+  const [, signature] = token.split(".");
+  const forged = Buffer.from(JSON.stringify({ email: "x@test.local", expires: 1e15 })).toString("base64url");
+  assert.equal(readInvite(`${forged}.${signature}`, "geheim", 1000), null);
+  for (const bad of [undefined, "", "abc", "a.b"]) assert.equal(readInvite(bad, "geheim"), null);
 });

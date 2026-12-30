@@ -1,11 +1,15 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import { send, fetcher } from "@/lib/api";
 import { teamName } from "@/lib/calculateStandings";
 import { moveWarning } from "@/lib/moveTeam";
 import { distribute } from "@/lib/distribute";
 import Bracket from "@/components/Bracket";
+import Qualifiers from "@/components/Qualifiers";
+import WithdrawModal from "@/components/WithdrawModal";
+import { withdrawnTeams } from "@/lib/walkover";
 import WithTournament from "@/components/WithTournament";
 import { PageHeader, FormModal, Field, Empty, Loading, attempt } from "@/components/ui";
 
@@ -19,6 +23,7 @@ function Poules({ tournament }) {
   const [over, setOver] = useState(null); // poule waar het versleepte team boven hangt
   const [auto, setAuto] = useState(null); // poulegrootte
   const [final, setFinal] = useState(null); // nieuwe eindfase
+  const [leaving, setLeaving] = useState(null); // poule waaruit een team zich afmeldt
 
   if (!all) return <Loading />;
   const poules = all.filter((p) => !p.bracket);
@@ -84,8 +89,9 @@ function Poules({ tournament }) {
       <PageHeader title="Poules" subtitle={`${free.length} teams nog zonder poule${poules.length > 1 ? " · sleep een team (of tik op ⇄) om te verplaatsen" : ""}`}>
         {free.length > 1 && <button className="btn" onClick={() => setAuto(5)}>Automatisch verdelen</button>}
         {poules.length > 0 && (
-          <button className="btn" onClick={() => setFinal({ name: "Eindfase", ids: [], perPoule: 2 })}>Eindfase maken</button>
+          <button className="btn" onClick={() => setFinal({ name: "Eindfase", ids: [], perPoule: 2, excluded: [] })}>Eindfase maken</button>
         )}
+        {poules.length > 0 && <Link className="btn" href="/dashboard/poules/print">🖨 Afdrukken / Excel</Link>}
         <button className="btn primary" onClick={() => setForm({ name: `Poule ${poules.length + 1}`, strengthId: "" })}>+ Nieuwe poule</button>
       </PageHeader>
 
@@ -123,7 +129,9 @@ function Poules({ tournament }) {
                     setOver(null);
                   }}
                 >
-                  <span className="team-name">{teamName(team)}</span>
+                  <span className="team-name">
+                    {teamName(team)} {withdrawnTeams(poule.matches).has(team.id) && <span className="badge">afgemeld</span>}
+                  </span>
                   <span className="row-actions">
                     {poules.length > 1 && (
                       // Klein icoon met de echte keuzelijst onzichtbaar erbovenop (voor aanraakschermen)
@@ -141,7 +149,7 @@ function Poules({ tournament }) {
                         </select>
                       </span>
                     )}
-                    <button className="btn icon" title="Team valt uit" aria-label={`${teamName(team)} uit poule halen`} onClick={() => move(team, poule, null)}>✕</button>
+                    <button className="btn icon" title="Uit poule halen (wist zijn wedstrijden)" aria-label={`${teamName(team)} uit poule halen`} onClick={() => move(team, poule, null)}>✕</button>
                   </span>
                 </li>
               ))}
@@ -154,6 +162,7 @@ function Poules({ tournament }) {
               {poule.matches.length > 0 && (
                 <button className="btn small" onClick={() => act("Wedstrijden gewist", () => send("DELETE", `/api/generate-matches?pouleId=${poule.id}`), "Alle wedstrijden en scores van deze poule wissen?")}>Wedstrijden wissen</button>
               )}
+              {poule.matches.length > 0 && <button className="btn small" onClick={() => setLeaving(poule)}>Team afmelden</button>}
               <button className="btn small" onClick={() => setForm({ id: poule.id, name: poule.name, strengthId: poule.strengthId })}>Bewerken</button>
               <button className="btn small danger" onClick={() => act("Poule verwijderd", () => send("DELETE", `/api/poules?id=${poule.id}`), `${poule.name} verwijderen? Ook de wedstrijden en scores verdwijnen.`)}>Verwijderen</button>
             </div>
@@ -165,11 +174,22 @@ function Poules({ tournament }) {
         <section key={poule.id} className="card">
           <div className="card-head">
             <h2>{poule.name}</h2>
+            <button className="btn small" onClick={() => setLeaving(poule)}>Team afmelden</button>
             <button className="btn small danger" onClick={() => act("Eindfase verwijderd", () => send("DELETE", `/api/poules?id=${poule.id}`), `${poule.name} verwijderen? Ook de scores van de eindfase verdwijnen.`)}>Verwijderen</button>
           </div>
           <Bracket poule={poule} teams={teams} />
         </section>
       ))}
+
+      {leaving && (
+        <WithdrawModal
+          poule={leaving}
+          teams={leaving.bracket ? teams.filter((t) => leaving.matches.some((m) => m.teams.some((x) => x.teamId === t.id))) : leaving.teams}
+          tournamentId={tournament.id}
+          onClose={() => setLeaving(null)}
+          onSaved={reload}
+        />
+      )}
 
       {auto && (
         <FormModal
@@ -200,7 +220,7 @@ function Poules({ tournament }) {
           submitLabel="Maken"
           onClose={() => setFinal(null)}
           onSubmit={async () => {
-            await send("POST", "/api/knockout", { tournamentId: tournament.id, name: final.name, pouleIds: final.ids, perPoule: final.perPoule });
+            await send("POST", "/api/knockout", { tournamentId: tournament.id, name: final.name, pouleIds: final.ids, perPoule: final.perPoule, excludeIds: final.excluded });
             await reload();
           }}
         >
@@ -223,6 +243,16 @@ function Poules({ tournament }) {
               </label>
             ))}
           </div>
+          {final.ids.length > 0 && <p className="muted">Vink een team uit als het niet meedoet met de eindfase.</p>}
+          {poules.filter((p) => final.ids.includes(p.id)).map((p) => (
+            <Qualifiers
+              key={p.id}
+              poule={p}
+              perPoule={final.perPoule}
+              excluded={final.excluded}
+              onToggle={(teamId) => setFinal({ ...final, excluded: final.excluded.includes(teamId) ? final.excluded.filter((x) => x !== teamId) : [...final.excluded, teamId] })}
+            />
+          ))}
         </FormModal>
       )}
 

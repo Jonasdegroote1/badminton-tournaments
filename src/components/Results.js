@@ -5,6 +5,28 @@ import { fetcher } from "@/lib/api";
 import { calculateStandings, teamName } from "@/lib/calculateStandings";
 import { Empty, Loading } from "./ui";
 import Bracket from "./Bracket";
+import { forfeitSide, withdrawnTeams } from "@/lib/walkover";
+
+// Eén wedstrijd als scorebord: teams onder elkaar, per set een kolom, winnaar vet
+function Score({ match }) {
+  const sets = match.setResults.map((s) => [s.team1Score, s.team2Score]);
+  const won = [0, 1].map((side) => sets.filter((set) => set[side] > set[1 - side]).length);
+
+  return (
+    <div className="score">
+      {[0, 1].map((side) => (
+        <div key={side} className={`score-row ${won[side] > won[1 - side] ? "winner" : ""}`}>
+          <span className="score-team">
+            {teamName(match.teams[side]?.team)} {forfeitSide(match) === side && <span className="badge">opgave</span>}
+          </span>
+          {sets.map((set, i) => (
+            <span key={i} className={`score-set ${set[side] > set[1 - side] ? "set-won" : ""}`}>{set[side]}</span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // Gebruikt op de publieke pagina en in het dashboard
 export default function Results({ tournament }) {
@@ -40,20 +62,36 @@ export default function Results({ tournament }) {
         <h2>Stand {poule.name}</h2>
         <p className="muted">{played.length} van {poule.matches.length} wedstrijden gespeeld</p>
         <div className="table-wrap">
-          <table>
+          <table className="standings">
             <thead>
-              <tr><th>#</th><th>Team</th><th>Gesp.</th><th>W</th><th>V</th><th>Sets</th><th>Punten</th></tr>
+              <tr>
+                <th rowSpan={2}>#</th>
+                <th rowSpan={2}>Team</th>
+                <th colSpan={3} className="group">Wedstrijden</th>
+                <th colSpan={2} className="group">Sets</th>
+                <th rowSpan={2} className="num group">Punten</th>
+              </tr>
+              <tr>
+                <th className="num group">Gesp.</th>
+                <th className="num" title="Gewonnen">W</th>
+                <th className="num" title="Verloren">V</th>
+                <th className="num group" title="Gewonnen">W</th>
+                <th className="num" title="Verloren">V</th>
+              </tr>
             </thead>
             <tbody>
               {standings.map((row, i) => (
                 <tr key={row.teamId}>
                   <td>{played.length === poule.matches.length && played.length && i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</td>
-                  <td>{row.name}</td>
-                  <td>{row.played}</td>
-                  <td><strong>{row.won}</strong></td>
-                  <td>{row.lost}</td>
-                  <td>{row.setsWon}-{row.setsLost}</td>
-                  <td>{row.points}-{row.against}</td>
+                  <td className="team">
+                    {row.name} {withdrawnTeams(poule.matches).has(row.teamId) && <span className="badge">afgemeld</span>}
+                  </td>
+                  <td className="num group">{row.played}</td>
+                  <td className="num won">{row.won}</td>
+                  <td className="num">{row.lost}</td>
+                  <td className="num group">{row.setsWon}</td>
+                  <td className="num">{row.setsLost}</td>
+                  <td className="num group">{row.points}</td>
                 </tr>
               ))}
             </tbody>
@@ -65,14 +103,11 @@ export default function Results({ tournament }) {
       {!poule.bracket && played.length > 0 && (
         <section className="card">
           <h2>Uitslagen</h2>
-          <ul className="list">
+          <div className="scores">
             {played.map((match) => (
-              <li key={match.id}>
-                <span>{teamName(match.teams[0]?.team)} – {teamName(match.teams[1]?.team)}</span>
-                <strong>{match.setResults.map((s) => `${s.team1Score}-${s.team2Score}`).join("  ")}</strong>
-              </li>
+              <Score key={match.id} match={match} />
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </>

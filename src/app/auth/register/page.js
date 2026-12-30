@@ -1,34 +1,31 @@
-"use client";
-import { useState } from "react";
+import { redirect } from "next/navigation";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Field, attempt } from "@/components/ui";
-import { send } from "@/lib/api";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
+import { readInvite } from "@/lib/invite";
+import RegisterForm from "@/components/RegisterForm";
 
-export default function RegisterPage() {
-  const [busy, setBusy] = useState(false);
-  const router = useRouter();
+export const dynamic = "force-dynamic";
 
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    const form = Object.fromEntries(new FormData(e.currentTarget));
-    const ok = await attempt(() => send("POST", "/api/auth/register", form), "Account aangemaakt");
-    setBusy(false);
-    if (ok) router.push("/auth/login");
-  };
+// Alleen voor de allereerste account of met een geldige uitnodigingslink
+export default async function RegisterPage({ searchParams }) {
+  const { invite } = await searchParams;
 
-  return (
-    <main className="auth">
-      <form className="card" onSubmit={submit}>
-        <h1>Account aanmaken</h1>
-        <Field label="Voornaam"><input name="firstName" required /></Field>
-        <Field label="Achternaam"><input name="lastName" required /></Field>
-        <Field label="E-mail"><input name="email" type="email" required /></Field>
-        <Field label="Wachtwoord (minstens 8 tekens)"><input name="password" type="password" minLength={8} required /></Field>
-        <button className="btn primary" disabled={busy}>{busy ? "Bezig..." : "Registreren"}</button>
-        <Link href="/auth/login">Terug naar inloggen</Link>
-      </form>
-    </main>
-  );
+  if (invite) {
+    const email = readInvite(invite, process.env.NEXTAUTH_SECRET);
+    const used = email && (await prisma.user.findUnique({ where: { email }, select: { id: true } }));
+    if (email && !used) return <RegisterForm invite={invite} email={email} />;
+    return (
+      <main className="auth">
+        <div className="card">
+          <h1>Link niet geldig</h1>
+          <p>{used ? "Met deze uitnodiging is al een account gemaakt." : "Deze uitnodiging is verlopen of onvolledig. Vraag een nieuwe link."}</p>
+          <Link href="/auth/login">Naar inloggen</Link>
+        </div>
+      </main>
+    );
+  }
+
+  if ((await prisma.user.count()) === 0) return <RegisterForm />;
+  redirect((await requireAdmin()) ? "/auth/login" : "/dashboard/invite");
 }
